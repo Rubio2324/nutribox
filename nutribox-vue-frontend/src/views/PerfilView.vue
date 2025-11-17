@@ -2,7 +2,6 @@
 import { ref, onMounted, computed } from 'vue';
 import Swal from 'sweetalert2';
 import apiService from '@/services/api.service';
-// --- MODIFICADO: Añadido 'isAdmin' ---
 import { getUserDetail, hasRequiredMembership, isAdmin } from '@/utils/user'; 
 import authService from '@/services/auth.service';
 import { useRouter } from 'vue-router';
@@ -12,7 +11,6 @@ const isLoading = ref(true);
 const router = useRouter();
 
 const canSeeSummary = computed(() => hasRequiredMembership('Estandar'));
-// --- AÑADIDO: Computada para saber si es Admin ---
 const isUserAdmin = computed(() => isAdmin());
 
 const getMembershipBadgeClass = (tipo) => {
@@ -112,9 +110,11 @@ onMounted(() => {
                      <p class="text-muted mb-4">
                          La gestión de hijos y direcciones está disponible en los planes Estándar y Premium.
                      </p>
-                     <button class="btn btn-warning text-dark" disabled>Ver Planes</button>
+                     <router-link to="/" class="btn btn-warning text-dark">
+                        Ver Planes
+                     </router-link>
                 </div>
-            </div>
+                </div>
             </div>
     </main>
 </template>

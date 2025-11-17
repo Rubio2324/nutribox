@@ -1,7 +1,7 @@
 ﻿<template>
   <div>
     <header class="bg-white shadow-sm sticky-top">
-        <div class="container-fluid px-4"> 
+        <div class="container">
             <nav class="navbar navbar-expand-lg">
                 <router-link class="navbar-brand text-primary-nb fw-bold fs-4" to="/">🍃 NutriBox</router-link>
                 <div class="d-flex ms-auto">
@@ -11,6 +11,7 @@
             </nav>
         </div>
     </header>
+
     <section class="py-5 text-center bg-white border-bottom">
         <div class="container">
             <h1 class="display-4 fw-bold mb-3 text-dark">🍃 Loncheras Escolares Nutritivas</h1>

@@ -3,8 +3,8 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { getUserDetail, hasRequiredMembership } from '@/utils/user';
 import authService from '@/services/auth.service';
-import apiService from '@/services/api.service'; // <-- AÑADIDO
-import Swal from 'sweetalert2'; // <-- AÑADIDO
+import apiService from '@/services/api.service';
+import Swal from 'sweetalert2';
 
 const router = useRouter();
 const userData = ref(null);
@@ -13,11 +13,9 @@ const isLoading = ref(true);
 const canSeeEstandarFeatures = computed(() => hasRequiredMembership('Estandar'));
 const canSeePremiumFeatures = computed(() => hasRequiredMembership('Premium'));
 
-// ### INICIO DE LA MODIFICACIÓN ###
-// Ahora carga los datos frescos desde la API
 const loadDashboard = async () => {
   isLoading.value = true;
-  const user = getUserDetail(); // Solo para obtener el ID
+  const user = getUserDetail(); 
 
   if (!user) {
     authService.logout();
@@ -26,10 +24,9 @@ const loadDashboard = async () => {
   }
   
   try {
-    // Llama a la API para obtener los datos más recientes
     const freshDetail = await apiService.get('/users/' + user.id + '/detail');
-    authService.saveUserDetail(freshDetail); // Guarda los datos frescos en localStorage
-    userData.value = freshDetail; // Usa los datos frescos
+    authService.saveUserDetail(freshDetail); 
+    userData.value = freshDetail; 
     isLoading.value = false;
   } catch (error) {
     isLoading.value = false;
@@ -39,7 +36,6 @@ const loadDashboard = async () => {
     }
   }
 };
-// ### FIN DE LA MODIFICACIÓN ###
 
 const getMembershipBadgeClass = (tipo) => {
   if (tipo === 'Premium') {
@@ -121,7 +117,9 @@ onMounted(() => {
                       Para gestionar hijos, direcciones y crear loncheras, necesitas actualizar tu plan.
                       <br>¡Puedes empezar explorando nuestro recetario en la sección "Menús"!
                   </p>
-                  <button class="btn btn-warning text-dark mx-auto" style="width: 200px;" disabled>Ver Planes</button>
+                  <router-link to="/" class="btn btn-warning text-dark mx-auto" style="width: 200px;">
+                    Ver Planes
+                  </router-link>
               </div>
           </div>
       </div>
@@ -170,7 +168,9 @@ onMounted(() => {
                    <p class="text-muted mb-4">
                        Crea loncheras personalizadas alimento por alimento con el plan Premium.
                    </p>
-                   <button class="btn btn-warning text-dark mt-auto" disabled>Actualizar a Premium</button>
+                   <router-link to="/" class="btn btn-warning text-dark mt-auto">
+                    Actualizar a Premium
+                   </router-link>
               </div>
               
               <div v-else class="card p-4 card-shadow h-100 text-center d-flex flex-column justify-content-center">
