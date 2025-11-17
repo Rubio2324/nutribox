@@ -37,12 +37,9 @@ async function loadMenus() {
     }
 }
 
-// ### INICIO DE LA MODIFICACIÓN ###
-// Nueva función para mostrar el detalle (Recetario)
 async function showMenuDetail(menu) {
     if (!menu) return;
 
-    // 1. Formatear lista de items
     const itemsList = menu.items.map(item =>
         '<li class="list-group-item d-flex justify-content-between align-items-center">' +
             '<span>' + (item.alimento?.nombre || 'Alimento ' + item.alimento_id) + '</span>' +
@@ -50,18 +47,14 @@ async function showMenuDetail(menu) {
         '</li>'
     ).join("");
 
-    // 2. Formatear nutrición total
     const nutricion = menu.nutricion_total || {};
     const costo = menu.costo_total || 0;
 
-    // 3. Construir el HTML del modal
     const swalHtml =
         '<div class="text-start mt-3">' +
             '<p class="text-muted">' + (menu.descripcion || 'Descripción no disponible.') + '</p>' +
-
             '<h5 class="mt-4 mb-2 border-bottom pb-2">Alimentos Incluidos (' + menu.items.length + ')</h5>' +
             '<ul class="list-group list-group-flush">' + itemsList + '</ul>' +
-
             '<h5 class="mt-4 mb-2 border-bottom pb-2">Nutrición y Costo Total</h5>' +
             '<ul class="list-group list-group-flush">' +
                 '<li class="list-group-item d-flex justify-content-between px-0">Calorías: <strong class="text-danger">' + (nutricion.calorias?.toFixed(1) || 0) + ' kcal</strong></li>' +
@@ -71,7 +64,6 @@ async function showMenuDetail(menu) {
             '</ul>' +
         '</div>';
 
-    // 4. Mostrar el modal
     Swal.fire({
         title: 'Detalle: ' + menu.nombre,
         html: swalHtml,
@@ -80,8 +72,8 @@ async function showMenuDetail(menu) {
         confirmButtonText: 'Cerrar'
     });
 }
-// ### FIN DE LA MODIFICACIÓN ###
 
+// ### INICIO DE LA MODIFICACIÓN ###
 async function addMenuToProfile(menuDetail) {
      if (!canAddMenu.value) {
          Swal.fire('Función Estándar', 'Necesitas un plan Estándar o Premium para agregar menús a tu perfil.', 'info');
@@ -92,36 +84,115 @@ async function addMenuToProfile(menuDetail) {
         Swal.fire('Error', 'El menú seleccionado está vacío o es inválido.', 'warning');
         return;
      }
-     const userHijos = userData.value?.hijos || [];
+     
+     let userHijos = [];
+     try {
+        Swal.fire({ title: 'Cargando tus hijos...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const user = getUserDetail();
+        if (!user) { authService.logout(); return; }
+        userHijos = await apiService.get('/children?usuario_id=' + user.id);
+        Swal.close();
+     } catch (error) {
+        Swal.close();
+        Swal.fire('Error', 'No se pudieron cargar tus hijos. Intenta de nuevo.', 'error');
+        return;
+     }
+
      if (userHijos.length === 0) {
          Swal.fire('Advertencia', 'Debes tener al menos un hijo registrado para agregar un menú.', 'warning');
          router.push('/hijos');
          return;
      }
-     const targetHijoId = userHijos[0].id; 
-     try {
-         Swal.fire({ title: 'Agregando menú...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-         const newLunchbox = await apiService.post('/lunchboxes', {
-             hijo_id: targetHijoId,
-             fecha: new Date().toISOString().split("T")[0],
-             estado: "Borrador",
-             direccion_id: null,
-             es_predeterminada: false 
-         });
-         for (const item of menuDetail.items) {
-             await apiService.post('/lunchboxes/' + newLunchbox.id + '/items', {
-                 alimento_id: item.alimento_id, 
-                 cantidad: item.cantidad
+
+     let targetHijoId = null;
+     let hijoSelectHtml = '';
+     const today = new Date().toISOString().split("T")[0];
+
+     if (userHijos.length === 1) {
+        // Si solo hay 1 hijo, se asigna automáticamente
+        targetHijoId = userHijos[0].id;
+        hijoSelectHtml = `<p class="mt-3 text-start">Se asignará a: <strong>${userHijos[0].nombre}</strong></p>`;
+     } else {
+        // Si hay varios hijos, mostrar modal de selección
+        const hijoOptions = userHijos.map(h => 
+            `<option value="${h.id}">${h.nombre}</option>`
+        ).join("");
+        
+        hijoSelectHtml = 
+            '<label for="swal-hijo-select" class="form-label text-start w-100 mt-3">1. ¿A cuál hijo?</label>' +
+            '<select id="swal-hijo-select" class="form-select">' +
+            hijoOptions +
+            '</select>';
+     }
+
+    // Modal unificado para hijo (si es necesario) y fecha
+    const { value: swalResult } = await Swal.fire({
+        title: `Agregar Menú: ${menuDetail.nombre}`,
+        html: 
+            hijoSelectHtml +
+            '<label for="swal-fecha-select" class="form-label text-start w-100 mt-3">2. ¿Para qué fecha?</label>' +
+            `<input type="date" id="swal-fecha-select" class="form-control" value="${today}" min="${today}">`,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonColor: "#4CAF50",
+        cancelButtonColor: "#6c757d",
+        confirmButtonText: 'Agregar',
+        cancelButtonText: 'Cancelar',
+        preConfirm: () => {
+            const selectedHijoId = targetHijoId ? targetHijoId : parseInt(document.getElementById('swal-hijo-select').value);
+            const selectedFecha = document.getElementById('swal-fecha-select').value;
+            
+            if (!selectedFecha) {
+                Swal.showValidationMessage("Debes seleccionar una fecha.");
+                return false;
+            }
+            if (!selectedHijoId) {
+                Swal.showValidationMessage("Error al seleccionar el hijo.");
+                return false;
+            }
+            
+            return {
+                hijoId: selectedHijoId,
+                fecha: selectedFecha
+            };
+        }
+    });
+
+    if (!swalResult) {
+        return; // Usuario canceló
+    }
+     
+     // Si se obtuvo un ID y fecha, proceder
+     if (swalResult.hijoId && swalResult.fecha) {
+         try {
+             Swal.fire({ title: 'Agregando menú...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+             
+             const newLunchbox = await apiService.post('/lunchboxes', {
+                 hijo_id: swalResult.hijoId,
+                 fecha: swalResult.fecha, // <-- Fecha seleccionada
+                 estado: "Borrador",
+                 direccion_id: null,
+                 es_predeterminada: false 
              });
+             
+             for (const item of menuDetail.items) {
+                 await apiService.post('/lunchboxes/' + newLunchbox.id + '/items', {
+                     alimento_id: item.alimento_id, 
+                     cantidad: item.cantidad
+                 });
+             }
+             
+             Swal.close();
+             Swal.fire('¡Éxito!', 'Menú agregado a "Mis Loncheras" como Borrador.', 'success');
+             setTimeout(() => { router.push('/mis-loncheras'); }, 1500);
+         
+         } catch (error) {
+             Swal.close();
+             Swal.fire('Error', error.message || 'Error al agregar el menú a tu perfil.', 'error');
          }
-         Swal.close();
-         Swal.fire('¡Éxito!', 'Menú agregado a "Mis Loncheras" como Borrador.', 'success');
-         setTimeout(() => { router.push('/mis-loncheras'); }, 1500);
-     } catch (error) {
-         Swal.close();
-         Swal.fire('Error', error.message || 'Error al agregar el menú a tu perfil.', 'error');
      }
 }
+// ### FIN DE LA MODIFICACIÓN ###
 
 onMounted(() => {
     loadMenus();
@@ -204,4 +275,9 @@ onMounted(() => {
 
 <style scoped>
 .card-body ul li { line-height: 1.4; }
+/* Estilos para alinear los labels a la izquierda en el modal */
+:deep(.swal2-html-container) .form-label {
+    text-align: left !important;
+    width: 100% !important;
+}
 </style>

@@ -3,27 +3,43 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { getUserDetail, hasRequiredMembership } from '@/utils/user';
 import authService from '@/services/auth.service';
+import apiService from '@/services/api.service'; // <-- AÑADIDO
+import Swal from 'sweetalert2'; // <-- AÑADIDO
 
 const router = useRouter();
 const userData = ref(null);
 const isLoading = ref(true);
 
 const canSeeEstandarFeatures = computed(() => hasRequiredMembership('Estandar'));
-// --- AÑADIDO: Computada para ver acciones Premium ---
 const canSeePremiumFeatures = computed(() => hasRequiredMembership('Premium'));
 
+// ### INICIO DE LA MODIFICACIÓN ###
+// Ahora carga los datos frescos desde la API
 const loadDashboard = async () => {
   isLoading.value = true;
-  const user = getUserDetail();
+  const user = getUserDetail(); // Solo para obtener el ID
 
   if (!user) {
     authService.logout();
     router.push('/login');
     return;
   }
-  userData.value = user;
-  isLoading.value = false;
+  
+  try {
+    // Llama a la API para obtener los datos más recientes
+    const freshDetail = await apiService.get('/users/' + user.id + '/detail');
+    authService.saveUserDetail(freshDetail); // Guarda los datos frescos en localStorage
+    userData.value = freshDetail; // Usa los datos frescos
+    isLoading.value = false;
+  } catch (error) {
+    isLoading.value = false;
+    Swal.fire('Error', 'No se pudo cargar el resumen del dashboard: ' + error.message, 'error');
+    if (error.message.includes("Token inválido")) {
+      authService.logout();
+    }
+  }
 };
+// ### FIN DE LA MODIFICACIÓN ###
 
 const getMembershipBadgeClass = (tipo) => {
   if (tipo === 'Premium') {

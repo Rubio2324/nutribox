@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, onMounted, computed } from 'vue';
 import Swal from 'sweetalert2';
 import apiService from '@/services/api.service';
@@ -31,7 +31,6 @@ const fetchAddresses = async () => {
     authService.saveUserDetail(freshUserDetail);
     userData.value = freshUserDetail;
 
-    // Se corrige la ruta para evitar el problema de v_en/v_es en la URL
     direcciones.value = await apiService.get('/addresses?usuario_id=' + userData.value.id);
     
     isLoading.value = false;
@@ -98,17 +97,19 @@ const showAddAddressModal = async () => {
     }
 };
 
+// ### INICIO DE LA MODIFICACIÓN ###
 const deleteAddress = async (id) => {
     const result = await Swal.fire({
-        title: "�Eliminar direccion?",
-        text: "Esta acci�n eliminara la direccion permanentemente.",
-        icon: 'warning',
+        title: "¿Eliminar direccion?",
+        text: "Esta accion eliminara la direccion permanentemente.",
+        icon: 'question', // Corregido de 'warning' a 'question'
         showCancelButton: true,
         confirmButtonColor: '#4CAF50',
-        cancelButtonColor: '#DC3545',
+        cancelButtonColor: '#F44336',
         confirmButtonText: 'Si, eliminar',
         cancelButtonText: 'Cancelar'
     });
+// ### FIN DE LA MODIFICACIÓN ###
     
     if (result.isConfirmed) {
         try {

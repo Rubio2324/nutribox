@@ -36,23 +36,27 @@ def get_user_detail(db: Session, user_id: int) -> dict | None:
         select(func.count()).select_from(Lonchera).join(Hijo).where(Hijo.usuario_id == user_id)
     )
     
-    primer_dia_mes = datetime.now().replace(day=1)
+    # --- INICIO DE CORRECCIÓN: Conteo de loncheras del mes ---
+    hoy = datetime.utcnow().date()
+    primer_dia_mes = hoy.replace(day=1)
+    # Añadir 32 días (seguro cae en el mes sig) y reemplazar el día por 1
+    primer_dia_mes_siguiente = (primer_dia_mes + timedelta(days=32)).replace(day=1)
+
     loncheras_mes = db.scalar(
         select(func.count()).select_from(Lonchera).join(Hijo).where(
             Hijo.usuario_id == user_id,
-            Lonchera.fecha >= primer_dia_mes
+            Lonchera.fecha >= primer_dia_mes,
+            Lonchera.fecha < primer_dia_mes_siguiente # ¡Esta es la corrección!
         )
     )
+    # --- FIN DE CORRECCIÓN ---
     
-    # --- INICIO DE MODIFICACIÓN: Lógica de Estadísticas Básicas ---
     hijo_ids = [h.id for h in hijos]
     
-    # Inicializa los valores en 0
     avg_kcal = 0.0
     avg_prot = 0.0
     avg_carbs = 0.0
 
-    # SOLO calcular si el usuario TIENE hijos
     if len(hijo_ids) > 0:
         total_nutrition_stats = (
             db.query(
@@ -77,12 +81,10 @@ def get_user_detail(db: Session, user_id: int) -> dict | None:
             )
         ) or 0
 
-        # Prevenir división por cero
         if total_loncheras_confirmadas > 0:
             avg_kcal = (total_nutrition_stats.total_kcal or 0) / total_loncheras_confirmadas
             avg_prot = (total_nutrition_stats.total_proteinas or 0) / total_loncheras_confirmadas
             avg_carbs = (total_nutrition_stats.total_carbos or 0) / total_loncheras_confirmadas
-    # --- FIN DE MODIFICACIÓN ---
 
     return {
         "id": user.id,
@@ -243,7 +245,7 @@ def get_advanced_statistics(db: Session, hijo_id: int) -> dict:
     hijo = db.get(Hijo, hijo_id)
     if not hijo:
         raise ValueError("Hijo no encontrado")
-        
+            
     fecha_limite = datetime.utcnow().date() - timedelta(days=30)
 
     stmt = (
