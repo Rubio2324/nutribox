@@ -79,22 +79,30 @@ async function addMenuToProfile(menuDetail) {
          Swal.fire('Función Estándar', 'Necesitas un plan Estándar o Premium para agregar menús a tu perfil.', 'info');
          return;
      }
-
      if (!menuDetail || !menuDetail.items || menuDetail.items.length === 0) {
         Swal.fire('Error', 'El menú seleccionado está vacío o es inválido.', 'warning');
         return;
      }
      
+     // Cargar hijos y direcciones
      let userHijos = [];
+     let userDirecciones = [];
      try {
-        Swal.fire({ title: 'Cargando tus hijos...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        Swal.fire({ title: 'Cargando datos...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
         const user = getUserDetail();
         if (!user) { authService.logout(); return; }
-        userHijos = await apiService.get('/children?usuario_id=' + user.id);
+
+        const [hijosList, direccionesList] = await Promise.all([
+            apiService.get('/children?usuario_id=' + user.id),
+            apiService.get('/addresses?usuario_id=' + user.id)
+        ]);
+        
+        userHijos = hijosList;
+        userDirecciones = direccionesList;
         Swal.close();
      } catch (error) {
         Swal.close();
-        Swal.fire('Error', 'No se pudieron cargar tus hijos. Intenta de nuevo.', 'error');
+        Swal.fire('Error', 'No se pudieron cargar tus datos. Intenta de nuevo.', 'error');
         return;
      }
 
@@ -104,34 +112,46 @@ async function addMenuToProfile(menuDetail) {
          return;
      }
 
+     // --- Lógica para HTML del modal ---
      let targetHijoId = null;
      let hijoSelectHtml = '';
      const today = new Date().toISOString().split("T")[0];
 
      if (userHijos.length === 1) {
-        // Si solo hay 1 hijo, se asigna automáticamente
         targetHijoId = userHijos[0].id;
         hijoSelectHtml = `<p class="mt-3 text-start">Se asignará a: <strong>${userHijos[0].nombre}</strong></p>`;
      } else {
-        // Si hay varios hijos, mostrar modal de selección
-        const hijoOptions = userHijos.map(h => 
-            `<option value="${h.id}">${h.nombre}</option>`
-        ).join("");
-        
+        const hijoOptions = userHijos.map(h => `<option value="${h.id}">${h.nombre}</option>`).join("");
         hijoSelectHtml = 
             '<label for="swal-hijo-select" class="form-label text-start w-100 mt-3">1. ¿A cuál hijo?</label>' +
             '<select id="swal-hijo-select" class="form-select">' +
             hijoOptions +
             '</select>';
      }
+     
+     // HTML para el selector de direcciones
+     let direccionSelectHtml = '';
+     if (userDirecciones.length > 0) {
+        const direccionOptions = userDirecciones.map(d => `<option value="${d.id}">${d.etiqueta} - ${d.direccion}</option>`).join("");
+        direccionSelectHtml = 
+            '<label for="swal-direccion-select" class="form-label text-start w-100 mt-3">3. ¿Dónde entregar? (Opcional)</label>' +
+            '<select id="swal-direccion-select" class="form-select">' +
+            '<option value="">Sin dirección (Asignar después)</option>' +
+            direccionOptions +
+            '</select>';
+     } else {
+         direccionSelectHtml = '<p class="text-muted text-start small mt-3">No tienes direcciones guardadas. Puedes agregar una en "Mis Direcciones".</p>';
+     }
+     
+     // --- Fin Lógica HTML ---
 
-    // Modal unificado para hijo (si es necesario) y fecha
     const { value: swalResult } = await Swal.fire({
         title: `Agregar Menú: ${menuDetail.nombre}`,
         html: 
             hijoSelectHtml +
             '<label for="swal-fecha-select" class="form-label text-start w-100 mt-3">2. ¿Para qué fecha?</label>' +
-            `<input type="date" id="swal-fecha-select" class="form-control" value="${today}" min="${today}">`,
+            `<input type="date" id="swal-fecha-select" class="form-control" value="${today}" min="${today}">` +
+            direccionSelectHtml, // <-- Añadido el selector de dirección
         focusConfirm: false,
         showCancelButton: true,
         confirmButtonColor: "#4CAF50",
@@ -141,19 +161,21 @@ async function addMenuToProfile(menuDetail) {
         preConfirm: () => {
             const selectedHijoId = targetHijoId ? targetHijoId : parseInt(document.getElementById('swal-hijo-select').value);
             const selectedFecha = document.getElementById('swal-fecha-select').value;
+            // Busca el ID del select de dirección (si existe)
+            const dirSelect = document.getElementById('swal-direccion-select');
+            const selectedDireccionId = dirSelect ? (dirSelect.value || null) : null;
             
             if (!selectedFecha) {
-                Swal.showValidationMessage("Debes seleccionar una fecha.");
-                return false;
+                Swal.showValidationMessage("Debes seleccionar una fecha."); return false;
             }
             if (!selectedHijoId) {
-                Swal.showValidationMessage("Error al seleccionar el hijo.");
-                return false;
+                Swal.showValidationMessage("Error al seleccionar el hijo."); return false;
             }
             
             return {
                 hijoId: selectedHijoId,
-                fecha: selectedFecha
+                fecha: selectedFecha,
+                direccionId: selectedDireccionId ? parseInt(selectedDireccionId) : null // <-- Devuelve el ID
             };
         }
     });
@@ -162,16 +184,15 @@ async function addMenuToProfile(menuDetail) {
         return; // Usuario canceló
     }
      
-     // Si se obtuvo un ID y fecha, proceder
      if (swalResult.hijoId && swalResult.fecha) {
          try {
              Swal.fire({ title: 'Agregando menú...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
              
              const newLunchbox = await apiService.post('/lunchboxes', {
                  hijo_id: swalResult.hijoId,
-                 fecha: swalResult.fecha, // <-- Fecha seleccionada
+                 fecha: swalResult.fecha,
                  estado: "Borrador",
-                 direccion_id: null,
+                 direccion_id: swalResult.direccionId, // <-- Pasa el ID seleccionado a la API
                  es_predeterminada: false 
              });
              
