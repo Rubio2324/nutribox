@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import authService from '@/services/auth.service'; // @ es un alias para src/
 import Swal from 'sweetalert2';
 import { ref } from 'vue';
@@ -21,7 +21,6 @@ const handleRegister = async () => {
        return;
    }
 
-  // Mostrar loading (opcional)
   Swal.fire({
     title: 'Creando cuenta...',
     allowOutsideClick: false,
@@ -36,12 +35,11 @@ const handleRegister = async () => {
           email: email.value,
           password: password.value,
           membresia: membresia.value
-          // rol: 'Usuario' // El backend debería asignar 'Usuario' por defecto
       };
       const response = await authService.register(userData);
       console.log('Registro exitoso:', response);
 
-      Swal.close(); // Cerrar loading
+      Swal.close(); 
 
       Swal.fire(
         '¡Registro Exitoso!',
@@ -49,13 +47,12 @@ const handleRegister = async () => {
         'success'
       );
 
-      // Redirigir a login después de un momento
       setTimeout(() => {
         router.push('/login');
-      }, 2000); // Espera 2 segundos
+      }, 2000); 
 
   } catch (error) {
-      Swal.close(); // Cerrar loading
+      Swal.close(); 
       Swal.fire('Error de Registro', error.message || 'No se pudo completar el registro', 'error');
       console.error('Error en registro:', error);
   }
@@ -100,7 +97,11 @@ const handleRegister = async () => {
           <p class="text-center mt-3">
             ¿Ya tienes cuenta? <router-link to="/login" class="text-primary-nb fw-bold">Inicia sesión</router-link>
           </p>
-        </div>
+          
+          <p class="text-center mt-2 small">
+            <router-link to="/" class="text-muted">Volver al Inicio</router-link>
+          </p>
+          </div>
       </div>
     </div>
   </div>

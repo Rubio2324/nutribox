@@ -15,7 +15,6 @@ const handleLogin = async () => {
     return;
   }
 
-  // Mostrar loading (opcional)
   Swal.fire({
     title: 'Iniciando sesión...',
     allowOutsideClick: false,
@@ -26,21 +25,16 @@ const handleLogin = async () => {
 
   try {
     await authService.login(email.value, password.value);
-    // El token y el UserDetail ya se guardan en authService.login
+    Swal.close(); 
 
-    Swal.close(); // Cerrar loading
-
-    // ### INICIO DE LA MODIFICACIÓN ###
-    // Redirigir según el rol
     if (isAdmin()) {
       router.push('/admin/foods');
     } else {
       router.push('/dashboard');
     }
-    // ### FIN DE LA MODIFICACIÓN ###
 
   } catch (error) {
-    Swal.close(); // Cerrar loading
+    Swal.close(); 
     Swal.fire('Error de Autenticación', error.message || 'Credenciales inválidas', 'error');
     console.error('Error en login:', error);
   }
@@ -73,7 +67,11 @@ const handleLogin = async () => {
             ¿No tienes cuenta?
             <router-link to="/register" class="text-primary-nb fw-bold">Regístrate</router-link>
           </p>
-        </div>
+          
+          <p class="text-center mt-2 small">
+            <router-link to="/" class="text-muted">Volver al Inicio</router-link>
+          </p>
+          </div>
       </div>
     </div>
   </div>
