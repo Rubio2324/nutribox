@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, onMounted, computed } from 'vue';
 import Swal from 'sweetalert2';
 import apiService from '@/services/api.service';
@@ -185,8 +185,10 @@ const showAddPredeterminedMenuModal = async () => {
     const { value: formValues } = await Swal.fire({
         title: "Crear Nuevo Menú Predeterminado",
         html: `
-            <input id="swal-menu-nombre" class="swal2-input form-control" placeholder="Nombre del Menú (ej: Lunes Saludable)" required>
-            <textarea id="swal-menu-desc" class="swal2-input form-control" placeholder="Descripción corta (opcional)"></textarea>
+            <label for="swal-menu-nombre" class="form-label text-start w-100 mt-3">Nombre del Menú</label>
+            <input id="swal-menu-nombre" class="form-control" placeholder="Ej: Lunes Saludable" required>
+            <label for="swal-menu-desc" class="form-label text-start w-100 mt-3">Descripción</label>
+            <textarea id="swal-menu-desc" class="form-control" placeholder="Descripción corta (opcional)"></textarea>
         `,
         focusConfirm: false,
         showCancelButton: true,
@@ -222,7 +224,7 @@ const showAddPredeterminedMenuModal = async () => {
 const showEditPredeterminedMenuItemsModal = async (menu) => {
     if (foods.value.length === 0) await loadFoods();
 
-    let currentMenu = menu; // Variable para mantener el estado actualizado del menú
+    let currentMenu = menu; 
 
     const buildModalHtml = (menuData) => {
         let itemsHtml = menuData.items && menuData.items.length > 0
@@ -251,9 +253,74 @@ const showEditPredeterminedMenuItemsModal = async (menu) => {
                 <button class="btn btn-success" id="swal-add-item-btn">Añadir</button>
             </div>
         `;
-    }
+    };
 
-    const swalInstance = await Swal.fire({
+    let addItemHandler;
+    let removeItemHandler;
+    
+    const attachListeners = (modal) => {
+        const addItemBtn = modal.querySelector('#swal-add-item-btn');
+        const itemsList = modal.querySelector('#current-items');
+        
+        if (modal.addItemHandlerRef) {
+            addItemBtn?.removeEventListener('click', modal.addItemHandlerRef);
+        }
+        if (modal.removeItemHandlerRef) {
+            itemsList?.removeEventListener('click', modal.removeItemHandlerRef);
+        }
+        
+        addItemBtn.addEventListener('click', addItemHandler);
+        itemsList.addEventListener('click', removeItemHandler);
+        
+        modal.addItemHandlerRef = addItemHandler;
+        modal.removeItemHandlerRef = removeItemHandler;
+    };
+
+    addItemHandler = async () => {
+        const modal = Swal.getHtmlContainer();
+        const alimentoId = modal.querySelector('#swal-select-food').value;
+        const cantidad = parseInt(modal.querySelector('#swal-quantity').value) || 1;
+        if (!alimentoId) return;
+
+        try {
+            Swal.showLoading();
+            await apiService.post(`/menus-predeterminados/${currentMenu.id}/items`, { alimento_id: parseInt(alimentoId), cantidad });
+            currentMenu = await apiService.get(`/menus-predeterminados/${currentMenu.id}`); 
+            Swal.update({ html: buildModalHtml(currentMenu) }); 
+            
+            attachListeners(modal); 
+            
+            Swal.hideLoading();
+            loadPredeterminedMenus(); 
+        } catch (error) {
+            Swal.showValidationMessage(error.message || 'Error al añadir item.');
+        }
+    };
+
+    removeItemHandler = async (event) => {
+        const modal = Swal.getHtmlContainer();
+        const button = event.target.closest('.btn-remove-item');
+        if (!button) return;
+        const alimentoIdToRemove = button.getAttribute('data-alimento-id');
+         if (!alimentoIdToRemove) return;
+
+        try {
+            Swal.showLoading();
+            await apiService.delete(`/menus-predeterminados/${currentMenu.id}/items/${alimentoIdToRemove}`);
+            currentMenu = await apiService.get(`/menus-predeterminados/${currentMenu.id}`); 
+            Swal.update({ html: buildModalHtml(currentMenu) }); 
+            
+            attachListeners(modal);
+
+            Swal.hideLoading();
+            loadPredeterminedMenus(); 
+        } catch (error) {
+            Swal.showValidationMessage(error.message || 'Error al quitar item.');
+        }
+    };
+
+
+    await Swal.fire({
         title: `Editar Items: ${menu.nombre}`,
         html: buildModalHtml(currentMenu),
         showCancelButton: true,
@@ -261,59 +328,19 @@ const showEditPredeterminedMenuItemsModal = async (menu) => {
         cancelButtonText: 'Cerrar',
         width: '600px',
         didOpen: (modal) => {
-            const addItemHandler = async () => {
-                const alimentoId = modal.querySelector('#swal-select-food').value;
-                const cantidad = parseInt(modal.querySelector('#swal-quantity').value) || 1;
-                if (!alimentoId) return;
-
-                try {
-                    Swal.showLoading();
-                    await apiService.post(`/menus-predeterminados/${currentMenu.id}/items`, { alimento_id: parseInt(alimentoId), cantidad });
-                    currentMenu = await apiService.get(`/menus-predeterminados/${currentMenu.id}`); // Recarga
-                    Swal.update({ html: buildModalHtml(currentMenu) }); // Actualiza HTML del modal
-                    Swal.hideLoading();
-                    loadPredeterminedMenus(); // Recarga tabla principal en fondo
-                } catch (error) {
-                    Swal.showValidationMessage(error.message || 'Error al añadir item.');
-                }
-            };
-
-            const removeItemHandler = async (event) => {
-                const button = event.target.closest('.btn-remove-item');
-                if (!button) return;
-                const alimentoIdToRemove = button.getAttribute('data-alimento-id');
-                 if (!alimentoIdToRemove) return;
-
-                try {
-                    Swal.showLoading();
-                    await apiService.delete(`/menus-predeterminados/${currentMenu.id}/items/${alimentoIdToRemove}`);
-                    currentMenu = await apiService.get(`/menus-predeterminados/${currentMenu.id}`); // Recarga
-                    Swal.update({ html: buildModalHtml(currentMenu) }); // Actualiza HTML
-                    Swal.hideLoading();
-                    loadPredeterminedMenus(); // Recarga tabla principal en fondo
-                } catch (error) {
-                    Swal.showValidationMessage(error.message || 'Error al quitar item.');
-                }
-            };
-
-            modal.querySelector('#swal-add-item-btn').addEventListener('click', addItemHandler);
-            modal.querySelector('#current-items').addEventListener('click', removeItemHandler);
-
-            // Guardar referencias para limpiar al cerrar
-            modal.addItemHandler = addItemHandler;
-            modal.removeItemHandler = removeItemHandler;
+            attachListeners(modal);
         },
         willClose: (modal) => {
-            // Limpiar listeners al cerrar el modal
-            if (modal && modal.querySelector('#swal-add-item-btn') && modal.addItemHandler) {
-               modal.querySelector('#swal-add-item-btn').removeEventListener('click', modal.addItemHandler);
+            if (modal.addItemHandlerRef) {
+               modal.querySelector('#swal-add-item-btn')?.removeEventListener('click', modal.addItemHandlerRef);
             }
-             if (modal && modal.querySelector('#current-items') && modal.removeItemHandler) {
-               modal.querySelector('#current-items').removeEventListener('click', modal.removeItemHandler);
+             if (modal.removeItemHandlerRef) {
+               modal.querySelector('#current-items')?.removeEventListener('click', modal.removeItemHandlerRef);
             }
         }
     });
 };
+
 
 const deletePredeterminedMenu = async (id) => {
     const result = await Swal.fire({
@@ -410,17 +437,16 @@ onMounted(() => {
           </div>
       </div>
 
-      <div class="card p-4 card-shadow">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-              <div>
-                  <h1 class="h3 text-danger">Panel de Administración - Menús Predeterminados</h1>
-                  <p class="text-muted">Crear y gestionar las plantillas de menú para usuarios.</p>
-              </div>
-               <button class="btn btn-success" @click="showAddPredeterminedMenuModal">
-                  <i class="fas fa-plus me-1"></i> Crear Nuevo Menú
-              </button>
+      <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+              <h1 class="h3 text-danger">Panel de Administración - Menús Predeterminados</h1>
+              <p class="text-muted">Crear y gestionar las plantillas de menú para usuarios.</p>
           </div>
-
+           <button class="btn btn-success" @click="showAddPredeterminedMenuModal">
+              <i class="fas fa-plus me-1"></i> Crear Nuevo Menú
+          </button>
+      </div>
+      <div class="card p-4 card-shadow">
           <div v-if="isLoadingMenus" class="text-center p-5">
               <i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i>
               <p class="mt-2 text-muted">Cargando menús predeterminados...</p>
@@ -429,7 +455,7 @@ onMounted(() => {
               No hay menús predeterminados creados. ¡Crea el primero!
           </div>
           <div v-else class="table-responsive">
-              <table class="table table-hover align-middle">
+          <table class="table table-hover align-middle">
                   <thead>
                       <tr>
                           <th>ID</th>
@@ -463,4 +489,9 @@ onMounted(() => {
 
 <style scoped>
 .table td, .table th { vertical-align: middle; }
+:deep(.swal2-html-container) .form-label {
+    text-align: left !important;
+    width: 100% !important;
+    margin-bottom: .25rem;
+}
 </style>
