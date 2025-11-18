@@ -50,7 +50,11 @@ async function showMenuDetail(menu) {
     const nutricion = menu.nutricion_total || {};
     const costo = menu.costo_total || 0;
 
+    // ### MODIFICADO: Añadir imagen al modal ###
     const swalHtml =
+        '<div class="text-center">' +
+            `<img src="${menu.imagen_url || 'https://via.placeholder.com/150'}" alt="${menu.nombre}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">` +
+        '</div>' +
         '<div class="text-start mt-3">' +
             '<p class="text-muted">' + (menu.descripcion || 'Descripción no disponible.') + '</p>' +
             '<h5 class="mt-4 mb-2 border-bottom pb-2">Alimentos Incluidos (' + menu.items.length + ')</h5>' +
@@ -73,7 +77,6 @@ async function showMenuDetail(menu) {
     });
 }
 
-// ### INICIO DE LA MODIFICACIÓN ###
 async function addMenuToProfile(menuDetail) {
      if (!canAddMenu.value) {
          Swal.fire('Función Estándar', 'Necesitas un plan Estándar o Premium para agregar menús a tu perfil.', 'info');
@@ -84,7 +87,6 @@ async function addMenuToProfile(menuDetail) {
         return;
      }
      
-     // Cargar hijos y direcciones
      let userHijos = [];
      let userDirecciones = [];
      try {
@@ -112,7 +114,6 @@ async function addMenuToProfile(menuDetail) {
          return;
      }
 
-     // --- Lógica para HTML del modal ---
      let targetHijoId = null;
      let hijoSelectHtml = '';
      const today = new Date().toISOString().split("T")[0];
@@ -129,7 +130,6 @@ async function addMenuToProfile(menuDetail) {
             '</select>';
      }
      
-     // HTML para el selector de direcciones
      let direccionSelectHtml = '';
      if (userDirecciones.length > 0) {
         const direccionOptions = userDirecciones.map(d => `<option value="${d.id}">${d.etiqueta} - ${d.direccion}</option>`).join("");
@@ -143,15 +143,13 @@ async function addMenuToProfile(menuDetail) {
          direccionSelectHtml = '<p class="text-muted text-start small mt-3">No tienes direcciones guardadas. Puedes agregar una en "Mis Direcciones".</p>';
      }
      
-     // --- Fin Lógica HTML ---
-
     const { value: swalResult } = await Swal.fire({
         title: `Agregar Menú: ${menuDetail.nombre}`,
         html: 
             hijoSelectHtml +
             '<label for="swal-fecha-select" class="form-label text-start w-100 mt-3">2. ¿Para qué fecha?</label>' +
             `<input type="date" id="swal-fecha-select" class="form-control" value="${today}" min="${today}">` +
-            direccionSelectHtml, // <-- Añadido el selector de dirección
+            direccionSelectHtml,
         focusConfirm: false,
         showCancelButton: true,
         confirmButtonColor: "#4CAF50",
@@ -161,7 +159,6 @@ async function addMenuToProfile(menuDetail) {
         preConfirm: () => {
             const selectedHijoId = targetHijoId ? targetHijoId : parseInt(document.getElementById('swal-hijo-select').value);
             const selectedFecha = document.getElementById('swal-fecha-select').value;
-            // Busca el ID del select de dirección (si existe)
             const dirSelect = document.getElementById('swal-direccion-select');
             const selectedDireccionId = dirSelect ? (dirSelect.value || null) : null;
             
@@ -175,13 +172,13 @@ async function addMenuToProfile(menuDetail) {
             return {
                 hijoId: selectedHijoId,
                 fecha: selectedFecha,
-                direccionId: selectedDireccionId ? parseInt(selectedDireccionId) : null // <-- Devuelve el ID
+                direccionId: selectedDireccionId ? parseInt(selectedDireccionId) : null
             };
         }
     });
 
     if (!swalResult) {
-        return; // Usuario canceló
+        return;
     }
      
      if (swalResult.hijoId && swalResult.fecha) {
@@ -192,7 +189,7 @@ async function addMenuToProfile(menuDetail) {
                  hijo_id: swalResult.hijoId,
                  fecha: swalResult.fecha,
                  estado: "Borrador",
-                 direccion_id: swalResult.direccionId, // <-- Pasa el ID seleccionado a la API
+                 direccion_id: swalResult.direccionId,
                  es_predeterminada: false 
              });
              
@@ -213,7 +210,6 @@ async function addMenuToProfile(menuDetail) {
          }
      }
 }
-// ### FIN DE LA MODIFICACIÓN ###
 
 onMounted(() => {
     loadMenus();
@@ -252,6 +248,12 @@ onMounted(() => {
         <div v-else id="menusContainer" class="row g-4">
             <div v-for="menu in menus" :key="menu.id" class="col-md-4">
                 <div class="card h-100 card-shadow">
+                    <img 
+                        :src="menu.imagen_url || 'https://via.placeholder.com/300x200?text=Menu'" 
+                        class="card-img-top" 
+                        :alt="menu.nombre"
+                        style="height: 200px; object-fit: cover;">
+                    
                     <div class="card-body d-flex flex-column">
                         <h5 class="card-title fw-bold">{{ menu.nombre }}</h5>
                         
@@ -296,7 +298,6 @@ onMounted(() => {
 
 <style scoped>
 .card-body ul li { line-height: 1.4; }
-/* Estilos para alinear los labels a la izquierda en el modal */
 :deep(.swal2-html-container) .form-label {
     text-align: left !important;
     width: 100% !important;

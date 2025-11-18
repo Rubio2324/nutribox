@@ -17,7 +17,6 @@ async function loadFoods() {
     isLoading.value = true;
     try {
         const filter = isUserAdmin.value ? 'all' : 'true';
-        // SINTAXIS CORREGIDA: Concatenacion
         foods.value = await apiService.get('/foods?only_active=' + filter); 
         isLoading.value = false;
     } catch (error) {
@@ -30,12 +29,14 @@ onMounted(() => {
     loadFoods();
 });
 
-// ### INICIO DE LA MODIFICACIÓN ###
-// Nueva función para ver detalles (para todos los usuarios)
 function viewFoodDetail(food) {
     if (!food) return;
 
+    // ### MODIFICADO: Añadir imagen al modal ###
     const swalHtml = `
+        <div class="text-center">
+            <img src="${food.imagen_url || 'https://via.placeholder.com/150'}" alt="${food.nombre}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">
+        </div>
         <div class="text-start p-3">
             <p class="mb-2"><strong>Calorías:</strong> ${food.kcal.toFixed(1)} kcal</p>
             <p class="mb-2"><strong>Proteínas:</strong> ${food.proteinas.toFixed(1)} g</p>
@@ -48,13 +49,10 @@ function viewFoodDetail(food) {
     Swal.fire({
         title: food.nombre,
         html: swalHtml,
-        icon: 'info',
         confirmButtonColor: "#4CAF50"
     });
 }
-// ### FIN DE LA MODIFICACIÓN ###
 
-// Esta función ahora es solo para acciones de Admin (Editar/Eliminar)
 const handleFoodAction = (action) => {
     Swal.fire('Funcion de Administrador', 'El CRUD de alimentos (' + action + ') debe implementarse en la vista AdminView.vue para el rol ' + (isUserAdmin.value ? 'Admin' : 'Usuario') + '.', 'info');
 }
@@ -79,9 +77,10 @@ const handleFoodAction = (action) => {
             </div>
             
             <div v-else class="table-responsive">
-                <table class="table table-hover">
+                <table class="table table-hover align-middle">
                     <thead>
                         <tr>
+                            <th style="width: 80px;">Imagen</th>
                             <th>Nombre</th>
                             <th>Calorias (kcal)</th>
                             <th>Proteinas (g)</th>
@@ -92,6 +91,11 @@ const handleFoodAction = (action) => {
                     </thead>
                     <tbody id="foodsTableBody">
                         <tr v-for="food in foods" :key="food.id">
+                            <td>
+                                <img :src="food.imagen_url || 'https://via.placeholder.com/50'" 
+                                     :alt="food.nombre" 
+                                     style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">
+                            </td>
                             <td>{{ food.nombre }} <span v-if="isUserAdmin && !food.activo" class="badge bg-danger">INACTIVO</span></td>
                             <td>{{ food.kcal }} kcal</td>
                             <td>{{ food.proteinas }} g</td>
@@ -108,7 +112,7 @@ const handleFoodAction = (action) => {
                             </td>
                         </tr>
                         <tr v-if="foods.length === 0">
-                             <td colspan="6" class="text-center text-muted">No hay alimentos activos en el catalogo.</td>
+                             <td colspan="7" class="text-center text-muted">No hay alimentos activos en el catalogo.</td>
                         </tr>
                     </tbody>
                 </table>
