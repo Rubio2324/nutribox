@@ -13,6 +13,14 @@ const isLoading = ref(true);
 const canSeeEstandarFeatures = computed(() => hasRequiredMembership('Estandar'));
 const canSeePremiumFeatures = computed(() => hasRequiredMembership('Premium'));
 
+// ### INICIO DE LA MODIFICACIÓN ###
+// Nueva función para ver planes (hace logout)
+const goToPlans = () => {
+  authService.logout();
+  router.push('/');
+};
+// ### FIN DE LA MODIFICACIÓN ###
+
 const loadDashboard = async () => {
   isLoading.value = true;
   const user = getUserDetail(); 
@@ -117,10 +125,10 @@ onMounted(() => {
                       Para gestionar hijos, direcciones y crear loncheras, necesitas actualizar tu plan.
                       <br>¡Puedes empezar explorando nuestro recetario en la sección "Menús"!
                   </p>
-                  <router-link to="/" class="btn btn-warning text-dark mx-auto" style="width: 200px;">
+                  <button @click="goToPlans" class="btn btn-warning text-dark mx-auto" style="width: 200px;">
                     Ver Planes
-                  </router-link>
-              </div>
+                  </button>
+                  </div>
           </div>
       </div>
 
@@ -142,10 +150,10 @@ onMounted(() => {
                       <span class="text-muted">Límite de Direcciones:</span>
                       <span>{{ userData.membresia ? userData.membresia.max_direcciones : '-' }}</span>
                   </div>
-                   <router-link to="/perfil" class="btn btn-sm btn-outline-secondary w-100 mt-4">
+                   <button @click="goToPlans" class="btn btn-sm btn-outline-secondary w-100 mt-4">
                           Ver detalles de membresía
-                  </router-link>
-              </div>
+                   </button>
+                   </div>
           </div>
           
           <div class="col-md-6">
@@ -168,11 +176,10 @@ onMounted(() => {
                    <p class="text-muted mb-4">
                        Crea loncheras personalizadas alimento por alimento con el plan Premium.
                    </p>
-                   <router-link to="/" class="btn btn-warning text-dark mt-auto">
+                   <button @click="goToPlans" class="btn btn-warning text-dark mt-auto">
                     Actualizar a Premium
-                   </router-link>
+                   </button>
               </div>
-              
               <div v-else class="card p-4 card-shadow h-100 text-center d-flex flex-column justify-content-center">
                   <i class="fas fa-book-open text-primary-nb mb-3" style="font-size: 48px;"></i>
                   <h5 class="mb-3 fw-bold">Explora los Menús</h5>
@@ -184,7 +191,7 @@ onMounted(() => {
                   </router-link>
               </div>
           </div>
-          </div>
+      </div>
     </div>
 
     <div v-else class="text-center p-5">

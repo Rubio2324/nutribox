@@ -13,6 +13,14 @@ const router = useRouter();
 const canSeeSummary = computed(() => hasRequiredMembership('Estandar'));
 const isUserAdmin = computed(() => isAdmin());
 
+// ### INICIO DE LA MODIFICACIÓN ###
+// Nueva función para ver planes (hace logout)
+const goToPlans = () => {
+  authService.logout();
+  router.push('/');
+};
+// ### FIN DE LA MODIFICACIÓN ###
+
 const getMembershipBadgeClass = (tipo) => {
     if (tipo === 'Premium') {
         return 'bg-warning text-dark';
@@ -110,9 +118,9 @@ onMounted(() => {
                      <p class="text-muted mb-4">
                          La gestión de hijos y direcciones está disponible en los planes Estándar y Premium.
                      </p>
-                     <router-link to="/" class="btn btn-warning text-dark">
+                     <button @click="goToPlans" class="btn btn-warning text-dark">
                         Ver Planes
-                     </router-link>
+                     </button>
                 </div>
                 </div>
             </div>

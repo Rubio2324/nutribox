@@ -13,41 +13,32 @@ import PerfilView from '../views/PerfilView.vue'
 import EstadisticasView from '../views/EstadisticasView.vue'
 import MenusView from '../views/MenusView.vue'
 import AdminView from '../views/AdminView.vue'
-import HomeView from '../views/HomeView.vue' // <-- AÑADIDO
+import HomeView from '../views/HomeView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    // ### INICIO DE LA MODIFICACIÓN ###
-    // Rutas públicas
-    { path: '/', name: 'home', component: HomeView }, // <-- Esta es ahora la página principal
+    { path: '/', name: 'home', component: HomeView },
     { path: '/login', name: 'login', component: LoginView },
     { path: '/register', name: 'register', component: RegisterView },
     
-    // Rutas privadas (requieren autenticación)
     { path: '/dashboard', name: 'dashboard', component: DashboardView, meta: { requiresAuth: true } },
     { path: '/perfil', name: 'perfil', component: PerfilView, meta: { requiresAuth: true } },
     
-    // Rutas Estandar
     { path: '/hijos', name: 'hijos', component: HijosView, meta: { requiresAuth: true, requiredMembership: 'Estandar' } },
     { path: '/direcciones', name: 'direcciones', component: DireccionesView, meta: { requiresAuth: true, requiredMembership: 'Estandar' } },
     { path: '/mis-loncheras', name: 'mis-loncheras', component: LoncherasView, meta: { requiresAuth: true, requiredMembership: 'Estandar' } },
     { path: '/estadisticas', name: 'estadisticas', component: EstadisticasView, meta: { requiresAuth: true, requiredMembership: 'Estandar' } },
     { path: '/alimentos', name: 'alimentos', component: AlimentosView, meta: { requiresAuth: true, requiredMembership: 'Estandar' } },
 
-    // Ruta Premium
     { path: '/crear-lonchera', name: 'crear-lonchera', component: CrearLoncheraView, meta: { requiresAuth: true, requiredMembership: 'Premium' } },
     { path: '/restricciones', name: 'restricciones', component: RestriccionesView, meta: { requiresAuth: true, requiredMembership: 'Premium' } },
 
-    // Ruta Básica (Free)
     { path: '/menus', name: 'menus', component: MenusView, meta: { requiresAuth: true } }, 
     
-    // Ruta Admin
     { path: '/admin/foods', name: 'admin-foods', component: AdminView, meta: { requiresAuth: true, requiresAdmin: true } },
 
-    // Redirección de rutas no encontradas
     { path: '/:pathMatch(.*)*', redirect: '/' } 
-    // ### FIN DE LA MODIFICACIÓN ###
   ]
 })
 
@@ -57,12 +48,13 @@ router.beforeEach((to, from, next) => {
   const user = getUserDetail(); 
 
   // ### INICIO DE LA MODIFICACIÓN ###
-  // 1. Si el usuario está logueado Y trata de ir a Home, Login o Register, redirigir a Dashboard
-  if (isAuthenticated && (to.name === 'home' || to.name === 'login' || to.name === 'register')) {
+  // 1. Si el usuario está logueado Y trata de ir a Login o Register, redirigir a Dashboard
+  // (Se quitó 'to.name === 'home'' para permitir ver los planes)
+  if (isAuthenticated && (to.name === 'login' || to.name === 'register')) {
     if (isAdmin()) {
-      next({ name: 'admin-foods' }); // Admin al admin panel
+      next({ name: 'admin-foods' });
     } else {
-      next({ name: 'dashboard' }); // Usuarios al dashboard
+      next({ name: 'dashboard' });
     }
   
   // 2. Si el usuario NO está logueado Y trata de ir a una ruta protegida, redirigir a Login
