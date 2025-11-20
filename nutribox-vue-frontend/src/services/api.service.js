@@ -88,16 +88,20 @@ const apiService = {
   getFoods: (active = 'all') => apiService.get(`/foods?only_active=${active}`),
   deleteFoodHard: (id) => apiService.delete(`/foods/${id}/force`),
 
-  // Menús Predeterminados (NUEVO)
+  // Menús
   getMenus: () => apiService.get('/menus-predeterminados'),
   getMenuDetail: (id) => apiService.get(`/menus-predeterminados/${id}`),
   createMenu: (data) => apiService.post('/menus-predeterminados', data),
   updateMenu: (id, data) => apiService.patch(`/menus-predeterminados/${id}`, data),
   deleteMenu: (id) => apiService.delete(`/menus-predeterminados/${id}`),
-  
-  // Items del Menú (Alimentos dentro del menú)
   addMenuItem: (menuId, data) => apiService.post(`/menus-predeterminados/${menuId}/items`, data),
   removeMenuItem: (menuId, alimentoId) => apiService.delete(`/menus-predeterminados/${menuId}/items/${alimentoId}`),
+
+  // Loncheras (Pedidos Admin)
+  getAdminLunchboxes: (status = null) => {
+      const url = status ? `/lunchboxes/admin/all?status=${status}` : `/lunchboxes/admin/all`;
+      return apiService.get(url);
+  },
 };
 
 export default apiService;

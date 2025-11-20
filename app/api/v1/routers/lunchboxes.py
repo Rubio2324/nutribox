@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from app.core.deps import get_db
+﻿from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import select
+from app.core.deps import get_db, require_admin
 from app.db.schemas.lunchbox import (
     LoncheraCreate, LoncheraRead, LoncheraUpdate,
     LoncheraItemCreate, LoncheraItemUpdate, LoncheraItemRead
@@ -8,16 +9,69 @@ from app.db.schemas.lunchbox import (
 from app.db.schemas.detail import LunchboxDetailFull
 from app.crud import lunchbox as crud
 from app.crud import detail as detail_crud
+from app.db.models.lunchbox import Lonchera, LoncheraAlimento
+from app.db.models.core_models import Hijo, Usuario
+from app.db.models.alimento import Alimento
 
 router = APIRouter(prefix="/lunchboxes", tags=["lunchboxes"])
+
+# --- NUEVO ENDPOINT PARA ADMIN (Debe ir PRIMERO para evitar conflictos de ruta) ---
+@router.get("/admin/all", summary="Listar todas las loncheras (Admin)")
+def list_all_lunchboxes_admin(
+    status: str | None = None, 
+    db: Session = Depends(get_db),
+    admin_user: Usuario = Depends(require_admin)
+):
+    """
+    Lista todas las loncheras del sistema con detalles del padre y el hijo.
+    """
+    # Query optimizada cargando relaciones
+    query = select(Lonchera).options(
+        joinedload(Lonchera.items).joinedload(LoncheraAlimento.alimento),
+        joinedload(Lonchera.hijo).joinedload(Hijo.padre)
+    )
+    
+    # Filtro por estado si se envía (ej: "Confirmada")
+    if status and status != "Todas":
+        query = query.where(Lonchera.estado == status)
+    
+    # Ordenar: Las más recientes primero
+    query = query.order_by(Lonchera.fecha.desc())
+
+    # Ejecutar query (unique() es vital por los joins)
+    loncheras = db.scalars(query).unique().all()
+    
+    results = []
+    for l in loncheras:
+        # Cálculo seguro de totales
+        total_items = sum(item.cantidad for item in l.items)
+        costo_total = sum((item.alimento.costo * item.cantidad) for item in l.items)
+        
+        # Validación de nulos por si se borró un usuario
+        padre_nombre = l.hijo.padre.nombre if l.hijo and l.hijo.padre else "Usuario Eliminado"
+        padre_email = l.hijo.padre.email if l.hijo and l.hijo.padre else "-"
+        hijo_nombre = l.hijo.nombre if l.hijo else "Hijo Eliminado"
+
+        results.append({
+            "id": l.id,
+            "fecha": l.fecha,
+            "estado": l.estado,
+            "padre_nombre": padre_nombre,
+            "padre_email": padre_email,
+            "hijo_nombre": hijo_nombre,
+            "total_items": total_items,
+            "costo_total": costo_total,
+            "items_detalle": [f"{int(i.cantidad)}x {i.alimento.nombre}" for i in l.items]
+        })
+        
+    return results
 
 @router.get("/", response_model=list[LoncheraRead], summary="Listar loncheras")
 def list_lunchboxes(
     hijo_id: int | None = None,
-    es_predeterminada: bool | None = None, # <-- NUEVO PARÁMETRO
+    es_predeterminada: bool | None = None,
     db: Session = Depends(get_db)
 ):
-    # La función CRUD debe aceptar este nuevo parámetro
     return crud.list_(db, hijo_id=hijo_id, es_predeterminada=es_predeterminada)
 
 @router.get("/{lunchbox_id}", response_model=LoncheraRead, summary="Obtener una lonchera")
@@ -32,7 +86,6 @@ def list_lunchbox_items(lunchbox_id: int, db: Session = Depends(get_db)):
 
 @router.get("/{lunchbox_id}/detail", response_model=LunchboxDetailFull, summary="Detalle completo con nutrición")
 def get_lunchbox_detail(lunchbox_id: int, db: Session = Depends(get_db)):
-    """Retorna: hijo, items, dirección, nutrición total, alertas."""
     data = detail_crud.get_lunchbox_detail_full(db, lunchbox_id)
     if not data: raise HTTPException(status_code=404, detail="No encontrado")
     return data
@@ -76,12 +129,10 @@ def remove_item(lunchbox_id: int, alimento_id: int, db: Session = Depends(get_db
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
-
 @router.delete("/{lunchbox_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Eliminar lonchera")
 def delete_lunchbox(lunchbox_id: int, db: Session = Depends(get_db)):
-    """Elimina una lonchera y sus items asociados."""
     try:
-        crud.delete(db, lunchbox_id) # Necesitamos crear crud.delete en app/crud/lunchbox.py
+        crud.delete(db, lunchbox_id)
         return
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e))
