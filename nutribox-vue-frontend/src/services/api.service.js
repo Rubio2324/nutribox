@@ -81,6 +81,9 @@ const apiService = {
   updateUser: (id, data) => apiService.patch(`/users/${id}`, data),
   getMemberships: () => apiService.get('/users/membresias/list'),
   deleteUserHard: (id) => apiService.delete(`/users/${id}/force`),
+
+  getFoods: (active = 'all') => apiService.get(`/foods?only_active=${active}`),
+  deleteFoodHard: (id) => apiService.delete(`/foods/${id}/force`),
 };
 
 export default apiService;

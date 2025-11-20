@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+﻿from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.db.models.alimento import Alimento
 
@@ -30,5 +30,11 @@ def update(db: Session, obj: Alimento, payload) -> Alimento:
     return obj
 
 def soft_delete(db: Session, obj: Alimento) -> None:
+    """Desactiva el alimento (Soft Delete)."""
     obj.activo = False
+    db.commit()
+
+def delete_permanently(db: Session, obj: Alimento) -> None:
+    """Borra el alimento de la BD (Hard Delete)."""
+    db.delete(obj)
     db.commit()

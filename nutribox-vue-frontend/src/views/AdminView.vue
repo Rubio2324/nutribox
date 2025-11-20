@@ -75,43 +75,74 @@ async function updateUserPlan(user, newMembresiaId) {
 }
 
 async function toggleUserStatus(user) {
+    if (user.id === currentUser.id) {
+        Swal.fire('Acción Bloqueada', 'No puedes desactivar tu propia cuenta.', 'warning');
+        return;
+    }
     const newStatus = !user.activo;
-    const actionText = newStatus ? "Activar" : "Desactivar";
     try {
         Swal.showLoading();
         await apiService.updateUser(user.id, { activo: newStatus });
         Swal.close();
-        // No mostramos alerta invasiva, solo actualizamos la tabla
         const toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
-        toast.fire({ icon: 'success', title: `Usuario ${actionText.toLowerCase()}do` });
+        toast.fire({ icon: 'success', title: `Usuario ${newStatus ? 'activado' : 'desactivado'}` });
         await loadUsers();
     } catch (error) {
         Swal.close();
-        Swal.fire('Error', error.message || 'No se pudo cambiar el estado', 'error');
+        Swal.fire('Error', error.message, 'error');
     }
 }
 
-async function deleteUserPermanently(user) {
+async function changeUserRole(user) {
+    const isCurrentlyAdmin = (user.rol_id === 2 || user.rol?.nombre === 'Admin');
+    const newRoleId = isCurrentlyAdmin ? 1 : 2;
+    const actionText = isCurrentlyAdmin ? "Degradar a Usuario" : "Promover a Administrador";
+    const confirmColor = isCurrentlyAdmin ? '#DC3545' : '#4CAF50'; 
+
+    if (user.id === currentUser.id) {
+        Swal.fire('Acción Bloqueada', 'No puedes quitarte el rol de Admin a ti mismo.', 'warning');
+        return;
+    }
+
     const result = await Swal.fire({
-        title: '¿Eliminar Permanentemente?',
-        text: `Esta acción borrará a ${user.nombre} y todos sus datos (hijos, loncheras, etc). NO SE PUEDE DESHACER.`,
-        icon: 'error',
+        title: `¿${actionText}?`,
+        icon: 'question',
         showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
-        confirmButtonText: 'Sí, eliminar definitivamente'
+        confirmButtonColor: confirmColor,
+        confirmButtonText: `Sí, ${isCurrentlyAdmin ? 'degradar' : 'promover'}`
     });
 
     if (result.isConfirmed) {
         try {
-            Swal.fire({ title: 'Eliminando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-            await apiService.deleteUserHard(user.id);
+            Swal.showLoading();
+            await apiService.patch('/users/' + user.id, { rol_id: newRoleId });
             Swal.close();
-            Swal.fire('Eliminado', 'El usuario ha sido eliminado permanentemente.', 'success');
+            Swal.fire('Rol Actualizado', `Usuario actualizado.`, 'success');
             await loadUsers();
         } catch (error) {
             Swal.close();
-            Swal.fire('Error', error.message || 'No se pudo eliminar el usuario', 'error');
+            Swal.fire('Error', error.message, 'error');
+        }
+    }
+}
+
+async function deleteUserPermanently(user) {
+    if (user.id === currentUser.id) return;
+    const result = await Swal.fire({
+        title: '¿Eliminar Permanentemente?',
+        text: `Se borrarán todos los datos de ${user.nombre}. IRREVERSIBLE.`,
+        icon: 'error',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'Sí, eliminar'
+    });
+    if (result.isConfirmed) {
+        try {
+            await apiService.deleteUserHard(user.id);
+            Swal.fire('Eliminado', '', 'success');
+            await loadUsers();
+        } catch (error) {
+            Swal.fire('Error', error.message, 'error');
         }
     }
 }
@@ -132,148 +163,102 @@ const showAddFoodModal = async () => {
     const { value: formValues } = await Swal.fire({
         title: "Agregar Nuevo Alimento",
         html: `
-            <label for="swal-nombre" class="form-label text-start w-100">Nombre</label>
-            <input id="swal-nombre" class="form-control" placeholder="Nombre del alimento" required>
-            <label for="swal-kcal" class="form-label text-start w-100 mt-2">Calorías (kcal)</label>
-            <input id="swal-kcal" type="number" step="0.1" class="form-control" placeholder="Calorías (kcal)" required>
-            <label for="swal-proteinas" class="form-label text-start w-100 mt-2">Proteínas (g)</label>
-            <input id="swal-proteinas" type="number" step="0.1" class="form-control" placeholder="Proteínas (g)" required>
-            <label for="swal-carbos" class="form-label text-start w-100 mt-2">Carbohidratos (g)</label>
-            <input id="swal-carbos" type="number" step="0.1" class="form-control" placeholder="Carbohidratos (g)" required>
-            <label for="swal-costo" class="form-label text-start w-100 mt-2">Costo Unitario (COP)</label>
-            <input id="swal-costo" type="number" step="1" class="form-control" placeholder="Costo Unitario (COP)" value="0" required>
-            <label for="swal-imagen-url" class="form-label text-start w-100 mt-2">URL de Imagen</label>
-            <input id="swal-imagen-url" class="form-control" placeholder="https://ejemplo.com/imagen.png (opcional)">
+            <label class="form-label text-start w-100">Nombre</label><input id="swal-nombre" class="form-control" required>
+            <label class="form-label text-start w-100 mt-2">Calorías</label><input id="swal-kcal" type="number" step="0.1" class="form-control" required>
+            <label class="form-label text-start w-100 mt-2">Proteínas</label><input id="swal-proteinas" type="number" step="0.1" class="form-control" required>
+            <label class="form-label text-start w-100 mt-2">Carbohidratos</label><input id="swal-carbos" type="number" step="0.1" class="form-control" required>
+            <label class="form-label text-start w-100 mt-2">Costo</label><input id="swal-costo" type="number" step="1" class="form-control" required>
+            <label class="form-label text-start w-100 mt-2">URL Imagen</label><input id="swal-imagen-url" class="form-control">
         `,
-        focusConfirm: false,
-        showCancelButton: true,
-        confirmButtonColor: "#4CAF50",
-        cancelButtonColor: "#DC3545",
-        confirmButtonText: "Guardar Alimento",
+        focusConfirm: false, showCancelButton: true, confirmButtonText: "Guardar",
         preConfirm: () => {
-            const nombre = document.getElementById("swal-nombre").value;
-            const kcal = parseFloat(document.getElementById("swal-kcal").value);
-            const proteinas = parseFloat(document.getElementById("swal-proteinas").value);
-            const carbos = parseFloat(document.getElementById("swal-carbos").value);
-            const costo = parseFloat(document.getElementById("swal-costo").value);
-            const imagen_url = document.getElementById("swal-imagen-url").value || null;
-            if (!nombre || isNaN(kcal) || isNaN(proteinas) || isNaN(carbos) || isNaN(costo)) {
-                Swal.showValidationMessage("Todos los campos numéricos y nombre son requeridos."); return false;
-            }
-            return { nombre, kcal, proteinas, carbos, costo, imagen_url, activo: true };
+            const n = document.getElementById("swal-nombre").value, k = document.getElementById("swal-kcal").value, p = document.getElementById("swal-proteinas").value, c = document.getElementById("swal-carbos").value, cost = document.getElementById("swal-costo").value;
+            if (!n || !k || !p || !c || !cost) { Swal.showValidationMessage("Campos requeridos"); return false; }
+            return { nombre: n, kcal: parseFloat(k), proteinas: parseFloat(p), carbos: parseFloat(c), costo: parseFloat(cost), imagen_url: document.getElementById("swal-imagen-url").value || null, activo: true };
         }
     });
-
     if (formValues) {
-        try {
-            Swal.fire({ title: 'Guardando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-            await apiService.post('/foods', formValues);
-            Swal.close();
-            Swal.fire('¡Éxito!', 'Alimento agregado correctamente', 'success');
-            await loadFoods();
-        } catch (error) {
-            Swal.close();
-            Swal.fire('Error', error.message, 'error');
-        }
+        await apiService.post('/foods', formValues);
+        Swal.fire('Éxito', 'Alimento agregado', 'success'); await loadFoods();
     }
 };
 
 const showEditFoodModal = async (foodToEdit) => {
-    if (!foodToEdit) return;
     const { value: formValues } = await Swal.fire({
         title: "Editar Alimento",
         html: `
-            <label for="swal-nombre" class="form-label text-start w-100">Nombre</label>
-            <input id="swal-nombre" class="form-control" value="${foodToEdit.nombre}" required>
-            <label for="swal-kcal" class="form-label text-start w-100 mt-2">Calorías</label>
-            <input id="swal-kcal" type="number" step="0.1" class="form-control" value="${foodToEdit.kcal}" required>
-            <label for="swal-proteinas" class="form-label text-start w-100 mt-2">Proteínas</label>
-            <input id="swal-proteinas" type="number" step="0.1" class="form-control" value="${foodToEdit.proteinas}" required>
-            <label for="swal-carbos" class="form-label text-start w-100 mt-2">Carbohidratos</label>
-            <input id="swal-carbos" type="number" step="0.1" class="form-control" value="${foodToEdit.carbos}" required>
-            <label for="swal-costo" class="form-label text-start w-100 mt-2">Costo</label>
-            <input id="swal-costo" type="number" step="1" class="form-control" value="${foodToEdit.costo}" required>
-            <label for="swal-imagen-url" class="form-label text-start w-100 mt-2">URL Imagen</label>
-            <input id="swal-imagen-url" class="form-control" value="${foodToEdit.imagen_url || ''}">
+            <label class="form-label text-start w-100">Nombre</label><input id="swal-nombre" class="form-control" value="${foodToEdit.nombre}" required>
+            <label class="form-label text-start w-100 mt-2">Calorías</label><input id="swal-kcal" type="number" step="0.1" class="form-control" value="${foodToEdit.kcal}" required>
+            <label class="form-label text-start w-100 mt-2">Proteínas</label><input id="swal-proteinas" type="number" step="0.1" class="form-control" value="${foodToEdit.proteinas}" required>
+            <label class="form-label text-start w-100 mt-2">Carbohidratos</label><input id="swal-carbos" type="number" step="0.1" class="form-control" value="${foodToEdit.carbos}" required>
+            <label class="form-label text-start w-100 mt-2">Costo</label><input id="swal-costo" type="number" step="1" class="form-control" value="${foodToEdit.costo}" required>
+            <label class="form-label text-start w-100 mt-2">URL Imagen</label><input id="swal-imagen-url" class="form-control" value="${foodToEdit.imagen_url || ''}">
         `,
-        focusConfirm: false,
-        showCancelButton: true,
-        confirmButtonText: "Guardar",
+        focusConfirm: false, showCancelButton: true, confirmButtonText: "Guardar",
         preConfirm: () => {
-            return {
-                nombre: document.getElementById("swal-nombre").value,
-                kcal: parseFloat(document.getElementById("swal-kcal").value),
-                proteinas: parseFloat(document.getElementById("swal-proteinas").value),
-                carbos: parseFloat(document.getElementById("swal-carbos").value),
-                costo: parseFloat(document.getElementById("swal-costo").value),
-                imagen_url: document.getElementById("swal-imagen-url").value || null
-            };
+             return { nombre: document.getElementById("swal-nombre").value, kcal: parseFloat(document.getElementById("swal-kcal").value), proteinas: parseFloat(document.getElementById("swal-proteinas").value), carbos: parseFloat(document.getElementById("swal-carbos").value), costo: parseFloat(document.getElementById("swal-costo").value), imagen_url: document.getElementById("swal-imagen-url").value || null };
         }
     });
-
     if (formValues) {
-        try {
-            Swal.fire({ title: 'Actualizando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-            await apiService.patch('/foods/' + foodToEdit.id, formValues);
-            Swal.close();
-            Swal.fire('¡Éxito!', 'Alimento actualizado', 'success');
-            await loadFoods();
-        } catch (error) {
-            Swal.close();
-            Swal.fire('Error', error.message, 'error');
-        }
+        await apiService.patch('/foods/' + foodToEdit.id, formValues);
+        Swal.fire('Éxito', 'Actualizado', 'success'); await loadFoods();
     }
 };
 
 const toggleFoodStatus = async (food) => {
     try {
         await apiService.patch('/foods/' + food.id, { activo: !food.activo });
-        Swal.fire('Estado Cambiado', '', 'success');
+        const status = !food.activo ? "Activado" : "Desactivado";
+        const toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
+        toast.fire({ icon: 'success', title: `Alimento ${status}` });
         await loadFoods();
     } catch (error) {
         Swal.fire('Error', error.message, 'error');
     }
 };
 
-async function loadPredeterminedMenus() {
-    isLoadingMenus.value = true;
-    try {
-        predeterminedMenus.value = await apiService.get('/menus-predeterminados');
-        isLoadingMenus.value = false;
-    } catch (error) {
-        isLoadingMenus.value = false;
+async function deleteFoodPermanently(food) {
+    const result = await Swal.fire({
+        title: '¿Eliminar Alimento?',
+        text: `Se borrará "${food.nombre}" de la base de datos.`,
+        icon: 'error',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'Sí, borrar'
+    });
+    if (result.isConfirmed) {
+        try {
+            await apiService.deleteFoodHard(food.id);
+            Swal.fire('Borrado', 'Alimento eliminado permanentemente.', 'success');
+            await loadFoods();
+        } catch (error) {
+            Swal.fire('Error', error.message, 'error');
+        }
     }
 }
-const showAddPredeterminedMenuModal = async () => { Swal.fire('Info', 'Funcionalidad completa en la versión final.', 'info'); };
-const showEditPredeterminedMenuItemsModal = async (menu) => { Swal.fire('Info', 'Funcionalidad completa en la versión final.', 'info'); };
-const deletePredeterminedMenu = async (id) => { Swal.fire('Info', 'Funcionalidad completa en la versión final.', 'info'); };
+
+// --- Menús ---
+async function loadPredeterminedMenus() { try { predeterminedMenus.value = await apiService.get('/menus-predeterminados'); } catch (e) {} }
+const showAddPredeterminedMenuModal = () => Swal.fire('Info', 'Próximamente', 'info');
+const showEditPredeterminedMenuItemsModal = () => Swal.fire('Info', 'Próximamente', 'info');
+const deletePredeterminedMenu = () => Swal.fire('Info', 'Próximamente', 'info');
 
 onMounted(async () => {
-    if (!isUserAdmin.value) {
-        Swal.fire('Acceso Denegado', 'Solo administradores.', 'error');
-        authService.logout();
-        return;
-    }
-    await loadMemberships();
-    loadUsers();
-    loadFoods();
-    loadPredeterminedMenus();
+    if (!isUserAdmin.value) { Swal.fire('Acceso Denegado', '', 'error'); authService.logout(); return; }
+    await loadMemberships(); loadUsers(); loadFoods(); loadPredeterminedMenus();
 });
 </script>
 
 <template>
   <main class="flex-grow-1 p-4 bg-light">
       <div class="dashboard-header mb-4 d-flex justify-content-between align-items-center">
-          <div>
-              <h1 class="h3 text-danger fw-bold">Panel de Administración</h1>
-              <p class="text-muted">Gestión integral de la plataforma.</p>
-          </div>
+          <div><h1 class="h3 text-danger fw-bold">Panel de Administración</h1><p class="text-muted">Gestión integral.</p></div>
       </div>
 
       <ul class="nav nav-tabs mb-4">
         <li class="nav-item"><a class="nav-link" :class="{ active: activeTab === 'users' }" href="#" @click.prevent="activeTab = 'users'"><i class="fas fa-users me-2"></i> Usuarios</a></li>
         <li class="nav-item"><a class="nav-link" :class="{ active: activeTab === 'foods' }" href="#" @click.prevent="activeTab = 'foods'"><i class="fas fa-utensils me-2"></i> Alimentos</a></li>
-        <li class="nav-item"><a class="nav-link" :class="{ active: activeTab === 'menus' }" href="#" @click.prevent="activeTab = 'menus'"><i class="fas fa-book-open me-2"></i> Menús Predet.</a></li>
+        <li class="nav-item"><a class="nav-link" :class="{ active: activeTab === 'menus' }" href="#" @click.prevent="activeTab = 'menus'"><i class="fas fa-book-open me-2"></i> Menús</a></li>
       </ul>
 
       <div v-if="activeTab === 'users'" class="card p-4 card-shadow">
@@ -281,14 +266,11 @@ onMounted(async () => {
               <h5 class="fw-bold">Cuentas Registradas</h5>
               <button class="btn btn-sm btn-outline-primary" @click="loadUsers"><i class="fas fa-sync-alt"></i> Refrescar</button>
           </div>
-
           <div v-if="isLoadingUsers" class="text-center p-5"><i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i></div>
           <div v-else class="table-responsive">
               <table class="table table-hover align-middle">
                   <thead class="table-light">
-                      <tr>
-                          <th>ID</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th>Membresía</th><th>Acciones</th>
-                      </tr>
+                      <tr><th>ID</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th>Membresía</th><th>Acciones</th></tr>
                   </thead>
                   <tbody>
                       <tr v-for="user in users" :key="user.id">
@@ -302,56 +284,53 @@ onMounted(async () => {
                           </td>
                           <td><span :class="['badge', user.activo ? 'bg-success' : 'bg-secondary']">{{ user.activo ? 'Activo' : 'Inactivo' }}</span></td>
                           <td>
-                            <select 
-                                class="form-select form-select-sm" 
-                                style="min-width: 120px;"
-                                :value="user.membresia_id"
-                                @change="updateUserPlan(user, parseInt($event.target.value))"
-                            >
+                            <select class="form-select form-select-sm" style="min-width: 120px;" :value="user.membresia_id" @change="updateUserPlan(user, parseInt($event.target.value))">
                                 <option v-for="m in memberships" :key="m.id" :value="m.id">{{ m.tipo }}</option>
                             </select>
                           </td>
                           <td>
-                              <button 
-                                :class="['btn', 'btn-sm', 'me-1', user.activo ? 'btn-outline-warning' : 'btn-outline-success']"
-                                @click="toggleUserStatus(user)"
-                                :title="user.activo ? 'Desactivar Usuario' : 'Activar Usuario'"
-                              >
-                                <i :class="['fas', user.activo ? 'fa-ban' : 'fa-check']"></i>
-                              </button>
-                              
-                              <button 
-                                class="btn btn-sm btn-outline-danger"
-                                @click="deleteUserPermanently(user)"
-                                title="Eliminar Permanentemente"
-                              >
-                                <i class="fas fa-trash"></i>
-                              </button>
+                              <button :class="['btn', 'btn-sm', 'me-1', (user.rol_id === 2 || user.rol?.nombre === 'Admin') ? 'btn-outline-danger' : 'btn-outline-primary']" @click="changeUserRole(user)" :title="(user.rol_id === 2) ? 'Degradar' : 'Promover'"><i :class="['fas', (user.rol_id === 2) ? 'fa-user-minus' : 'fa-user-shield']"></i></button>
+                              <button :class="['btn', 'btn-sm', 'me-1', user.activo ? 'btn-outline-warning' : 'btn-outline-success']" @click="toggleUserStatus(user)" :title="user.activo ? 'Desactivar' : 'Activar'"><i :class="['fas', user.activo ? 'fa-ban' : 'fa-check']"></i></button>
+                              <button class="btn btn-sm btn-outline-danger" @click="deleteUserPermanently(user)" title="Eliminar Permanentemente"><i class="fas fa-trash"></i></button>
                           </td>
                       </tr>
                   </tbody>
               </table>
           </div>
       </div>
-      
+
       <div v-if="activeTab === 'foods'" class="card p-4 card-shadow">
           <div class="d-flex justify-content-between align-items-center mb-4">
              <h5 class="fw-bold">Catálogo de Alimentos</h5>
-             <button class="btn btn-primary-nb" @click="showAddFoodModal"><i class="fas fa-plus me-1"></i> Agregar Alimento</button>
+             <button class="btn btn-primary-nb" @click="showAddFoodModal"><i class="fas fa-plus me-1"></i> Agregar</button>
           </div>
            <div class="table-responsive">
               <table class="table table-hover align-middle">
-                  <thead><tr><th style="width: 80px;">Imagen</th><th>Nombre</th><th>Kcal</th><th>Costo</th><th>Estado</th><th>Acciones</th></tr></thead>
+                  <thead class="table-light">
+                      <tr>
+                          <th style="width: 80px;">Imagen</th>
+                          <th>Nombre</th>
+                          <th>Kcal</th>
+                          <th>Prot. (g)</th>
+                          <th>Carb. (g)</th>
+                          <th>Costo</th>
+                          <th>Estado</th>
+                          <th>Acciones</th>
+                      </tr>
+                  </thead>
                   <tbody>
                       <tr v-for="food in foods" :key="food.id">
                           <td><img :src="food.imagen_url || 'https://via.placeholder.com/50'" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
-                          <td>{{ food.nombre }}</td>
+                          <td><div class="fw-bold">{{ food.nombre }}</div></td>
                           <td>{{ food.kcal }}</td>
+                          <td>{{ food.proteinas }}</td>
+                          <td>{{ food.carbos }}</td>
                           <td>{{ formatCurrency(food.costo) }}</td>
                           <td><span :class="['badge', food.activo ? 'bg-success' : 'bg-danger']">{{ food.activo ? 'Activo' : 'Inactivo' }}</span></td>
                           <td>
                               <button class="btn btn-sm btn-outline-warning me-1" @click="showEditFoodModal(food)"><i class="fas fa-edit"></i></button>
-                              <button class="btn btn-sm btn-outline-danger" @click="toggleFoodStatus(food)"><i class="fas fa-toggle-on"></i></button>
+                              <button :class="['btn', 'btn-sm', 'me-1', food.activo ? 'btn-outline-success' : 'btn-outline-danger']" @click="toggleFoodStatus(food)"><i :class="['fas', food.activo ? 'fa-toggle-on' : 'fa-toggle-off']"></i></button>
+                              <button class="btn btn-sm btn-outline-danger" @click="deleteFoodPermanently(food)"><i class="fas fa-trash"></i></button>
                           </td>
                       </tr>
                   </tbody>
@@ -359,19 +338,9 @@ onMounted(async () => {
            </div>
       </div>
 
-      <div v-if="activeTab === 'menus'" class="card p-4 card-shadow text-center p-5">
-           <h5 class="fw-bold mb-3">Gestión de Menús</h5>
-           <p class="text-muted">La gestión de menús se mantiene funcional en el backend.</p>
-      </div>
-
+      <div v-if="activeTab === 'menus'" class="card p-4 card-shadow text-center p-5"><h5 class="fw-bold mb-3">Gestión de Menús</h5><p class="text-muted">Funcionalidad completa en el backend.</p></div>
   </main>
 </template>
-
 <style scoped>
 .table td, .table th { vertical-align: middle; }
-:deep(.swal2-html-container) .form-label {
-    text-align: left !important;
-    width: 100% !important;
-    margin-bottom: .25rem;
-}
 </style>

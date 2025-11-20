@@ -15,6 +15,7 @@ class UserUpdate(BaseModel):
     email: EmailStr | None = None
     activo: bool | None = None
     membresia_id: int | None = None
+    rol_id: int | None = None  # <--- NUEVO CAMPO PERMITIDO
 
 class RolRead(ORMModel):
     id: int
@@ -27,7 +28,7 @@ class UserRead(ORMModel):
     activo: bool
     rol_id: int | None = None
     membresia_id: int | None = None
-    rol: RolRead | None = None  # <--- ESTO ES LO NUEVO
+    rol: RolRead | None = None
     
 class Token(BaseModel):
     access_token: str
