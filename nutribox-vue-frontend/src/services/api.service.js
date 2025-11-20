@@ -1,9 +1,7 @@
 ﻿// src/services/api.service.js
 
-// Obtener la URL base de las variables de entorno de Vite
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1';
 
-// Funcion auxiliar para obtener Headers
 const getHeaders = (isFormData = false) => {
   const headers = {};
   if (!isFormData) {
@@ -16,7 +14,6 @@ const getHeaders = (isFormData = false) => {
   return headers;
 };
 
-// Funcion auxiliar para manejar respuestas
 const handleResponse = async (response) => {
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({ detail: response.statusText }));
@@ -28,12 +25,9 @@ const handleResponse = async (response) => {
   return response.json();
 };
 
-// --- ELIMINADA LA FUNCION 'prepareEndpoint' ---
-
 // Servicio API
 const apiService = {
   get: async (endpoint, params = null) => {
-    // CORREGIDO: No se usa prepareEndpoint
     let url = API_BASE_URL + endpoint; 
     if (params) {
       url += '?' + (new URLSearchParams(params).toString());
@@ -46,7 +40,6 @@ const apiService = {
   },
 
   post: async (endpoint, body) => {
-    // CORREGIDO: No se usa prepareEndpoint
     const response = await fetch(API_BASE_URL + endpoint, { 
       method: 'POST',
       headers: getHeaders(),
@@ -56,7 +49,6 @@ const apiService = {
   },
 
   postLogin: async (endpoint, formDataParams) => {
-    // CORREGIDO: No se usa prepareEndpoint
     const response = await fetch(API_BASE_URL + endpoint, { 
       method: 'POST',
       headers: {
@@ -68,7 +60,6 @@ const apiService = {
   },
 
   patch: async (endpoint, body) => {
-    // CORREGIDO: No se usa prepareEndpoint
     const response = await fetch(API_BASE_URL + endpoint, { 
       method: 'PATCH',
       headers: getHeaders(),
@@ -78,13 +69,17 @@ const apiService = {
   },
 
   delete: async (endpoint) => {
-    // CORREGIDO: No se usa prepareEndpoint
     const response = await fetch(API_BASE_URL + endpoint, { 
       method: 'DELETE',
       headers: getHeaders(),
     });
     return handleResponse(response);
   },
+
+  // Métodos específicos
+  getUsers: () => apiService.get('/users'),
+  updateUser: (id, data) => apiService.patch(`/users/${id}`, data),
+  getMemberships: () => apiService.get('/users/membresias/list'),
 };
 
 export default apiService;

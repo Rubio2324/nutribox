@@ -4,17 +4,14 @@ from typing import Literal
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    user_id: int      # <-- NUEVO
+    rol_nombre: str   # <-- NUEVO
 
 class UserRegister(BaseModel):
     nombre: str
     email: EmailStr
     password: str
-    
-    # ### INICIO DE LA MODIFICACIÓN ###
-    # Añadimos 'Estandar' a los valores permitidos
     membresia: Literal["Free", "Estandar", "Premium"] = "Free"
-    # ### FIN DE LA MODIFICACIÓN ###
-    
     rol: Literal["Usuario", "Admin"] = "Usuario"
 
     @field_validator("password")

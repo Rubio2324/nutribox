@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+﻿from pydantic import BaseModel, EmailStr
 from app.db.schemas.common import ORMModel
 
 class UserRegister(BaseModel):
@@ -16,6 +16,10 @@ class UserUpdate(BaseModel):
     activo: bool | None = None
     membresia_id: int | None = None
 
+class RolRead(ORMModel):
+    id: int
+    nombre: str
+
 class UserRead(ORMModel):
     id: int
     nombre: str
@@ -23,7 +27,8 @@ class UserRead(ORMModel):
     activo: bool
     rol_id: int | None = None
     membresia_id: int | None = None
-
+    rol: RolRead | None = None  # <--- ESTO ES LO NUEVO
+    
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
