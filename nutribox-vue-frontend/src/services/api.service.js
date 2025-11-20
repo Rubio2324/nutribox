@@ -76,14 +76,28 @@ const apiService = {
     return handleResponse(response);
   },
 
-  // Métodos específicos
+  // --- MÉTODOS DE NEGOCIO ---
+  
+  // Usuarios
   getUsers: () => apiService.get('/users'),
   updateUser: (id, data) => apiService.patch(`/users/${id}`, data),
   getMemberships: () => apiService.get('/users/membresias/list'),
   deleteUserHard: (id) => apiService.delete(`/users/${id}/force`),
 
+  // Alimentos
   getFoods: (active = 'all') => apiService.get(`/foods?only_active=${active}`),
   deleteFoodHard: (id) => apiService.delete(`/foods/${id}/force`),
+
+  // Menús Predeterminados (NUEVO)
+  getMenus: () => apiService.get('/menus-predeterminados'),
+  getMenuDetail: (id) => apiService.get(`/menus-predeterminados/${id}`),
+  createMenu: (data) => apiService.post('/menus-predeterminados', data),
+  updateMenu: (id, data) => apiService.patch(`/menus-predeterminados/${id}`, data),
+  deleteMenu: (id) => apiService.delete(`/menus-predeterminados/${id}`),
+  
+  // Items del Menú (Alimentos dentro del menú)
+  addMenuItem: (menuId, data) => apiService.post(`/menus-predeterminados/${menuId}/items`, data),
+  removeMenuItem: (menuId, alimentoId) => apiService.delete(`/menus-predeterminados/${menuId}/items/${alimentoId}`),
 };
 
 export default apiService;

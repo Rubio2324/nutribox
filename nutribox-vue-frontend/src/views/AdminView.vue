@@ -25,223 +25,265 @@ function formatCurrency(value) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(numberValue);
 }
 
+// Función para manejar error de imagen (Nuevo)
+const handleImageError = (event) => {
+    event.target.src = 'https://via.placeholder.com/50?text=Menu';
+};
+
 // --- Lógica de Usuarios ---
-
 async function loadMemberships() {
-    try {
-        memberships.value = await apiService.get('/users/membresias/list');
-    } catch (error) {
-        console.error("Error cargando membresías", error);
-    }
+    try { memberships.value = await apiService.get('/users/membresias/list'); } catch (e) {}
 }
-
 async function loadUsers() {
     isLoadingUsers.value = true;
-    try {
-        users.value = await apiService.get('/users');
-        isLoadingUsers.value = false;
-    } catch (error) {
-        isLoadingUsers.value = false;
-        Swal.fire('Error', 'No se pudieron cargar los usuarios', 'error');
-    }
+    try { users.value = await apiService.get('/users'); isLoadingUsers.value = false; } catch (e) { isLoadingUsers.value = false; }
 }
-
 async function updateUserPlan(user, newMembresiaId) {
     if (user.membresia_id === newMembresiaId) return;
-    const planName = memberships.value.find(m => m.id === newMembresiaId)?.tipo;
-    const result = await Swal.fire({
-        title: '¿Cambiar Membresía?',
-        text: `Vas a cambiar el plan de ${user.nombre} a "${planName}".`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#4CAF50',
-        confirmButtonText: 'Sí, actualizar'
-    });
+    const result = await Swal.fire({ title: '¿Actualizar Plan?', icon: 'question', showCancelButton: true, confirmButtonText: 'Sí' });
     if (result.isConfirmed) {
-        try {
-            Swal.showLoading();
-            await apiService.patch('/users/' + user.id, { membresia_id: newMembresiaId });
-            Swal.close();
-            Swal.fire('Actualizado', `El usuario ahora es ${planName}`, 'success');
-            await loadUsers(); 
-        } catch (error) {
-            Swal.close();
-            Swal.fire('Error', error.message || 'No se pudo actualizar el usuario', 'error');
-            loadUsers(); 
-        }
-    } else {
-        loadUsers(); 
-    }
-}
-
-async function toggleUserStatus(user) {
-    if (user.id === currentUser.id) {
-        Swal.fire('Acción Bloqueada', 'No puedes desactivar tu propia cuenta.', 'warning');
-        return;
-    }
-    const newStatus = !user.activo;
-    try {
-        Swal.showLoading();
-        await apiService.updateUser(user.id, { activo: newStatus });
-        Swal.close();
-        const toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
-        toast.fire({ icon: 'success', title: `Usuario ${newStatus ? 'activado' : 'desactivado'}` });
+        await apiService.patch('/users/' + user.id, { membresia_id: newMembresiaId });
         await loadUsers();
-    } catch (error) {
-        Swal.close();
-        Swal.fire('Error', error.message, 'error');
-    }
+    } else { loadUsers(); }
 }
-
+async function toggleUserStatus(user) {
+    if (user.id === currentUser.id) return Swal.fire('Error', 'No puedes desactivarte a ti mismo', 'error');
+    await apiService.updateUser(user.id, { activo: !user.activo });
+    await loadUsers();
+}
 async function changeUserRole(user) {
-    const isCurrentlyAdmin = (user.rol_id === 2 || user.rol?.nombre === 'Admin');
-    const newRoleId = isCurrentlyAdmin ? 1 : 2;
-    const actionText = isCurrentlyAdmin ? "Degradar a Usuario" : "Promover a Administrador";
-    const confirmColor = isCurrentlyAdmin ? '#DC3545' : '#4CAF50'; 
-
-    if (user.id === currentUser.id) {
-        Swal.fire('Acción Bloqueada', 'No puedes quitarte el rol de Admin a ti mismo.', 'warning');
-        return;
-    }
-
-    const result = await Swal.fire({
-        title: `¿${actionText}?`,
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: confirmColor,
-        confirmButtonText: `Sí, ${isCurrentlyAdmin ? 'degradar' : 'promover'}`
-    });
-
+    if (user.id === currentUser.id) return Swal.fire('Error', 'No puedes cambiar tu propio rol', 'error');
+    const newRole = (user.rol_id === 2 || user.rol?.nombre === 'Admin') ? 1 : 2;
+    const result = await Swal.fire({ title: '¿Cambiar Rol?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí' });
     if (result.isConfirmed) {
-        try {
-            Swal.showLoading();
-            await apiService.patch('/users/' + user.id, { rol_id: newRoleId });
-            Swal.close();
-            Swal.fire('Rol Actualizado', `Usuario actualizado.`, 'success');
-            await loadUsers();
-        } catch (error) {
-            Swal.close();
-            Swal.fire('Error', error.message, 'error');
-        }
+        await apiService.patch('/users/' + user.id, { rol_id: newRole });
+        await loadUsers();
     }
 }
-
 async function deleteUserPermanently(user) {
     if (user.id === currentUser.id) return;
-    const result = await Swal.fire({
-        title: '¿Eliminar Permanentemente?',
-        text: `Se borrarán todos los datos de ${user.nombre}. IRREVERSIBLE.`,
-        icon: 'error',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        confirmButtonText: 'Sí, eliminar'
-    });
+    const result = await Swal.fire({ title: '¿Borrar Definitivamente?', icon: 'error', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Borrar' });
     if (result.isConfirmed) {
-        try {
-            await apiService.deleteUserHard(user.id);
-            Swal.fire('Eliminado', '', 'success');
-            await loadUsers();
-        } catch (error) {
-            Swal.fire('Error', error.message, 'error');
-        }
+        await apiService.deleteUserHard(user.id);
+        await loadUsers();
     }
 }
 
 // --- Lógica de Alimentos ---
-
 async function loadFoods() {
     isLoadingFoods.value = true;
-    try {
-        foods.value = await apiService.get('/foods?only_active=all');
-        isLoadingFoods.value = false;
-    } catch (error) {
-        isLoadingFoods.value = false;
+    try { foods.value = await apiService.get('/foods?only_active=all'); isLoadingFoods.value = false; } catch (e) { isLoadingFoods.value = false; }
+}
+const showAddFoodModal = async () => {
+    const { value } = await Swal.fire({
+        title: "Nuevo Alimento",
+        html: `<input id="swal-nombre" class="form-control mb-2" placeholder="Nombre"><input id="swal-kcal" type="number" class="form-control mb-2" placeholder="Kcal"><input id="swal-prot" type="number" class="form-control mb-2" placeholder="Proteínas"><input id="swal-carb" type="number" class="form-control mb-2" placeholder="Carbos"><input id="swal-costo" type="number" class="form-control mb-2" placeholder="Costo"><input id="swal-img" class="form-control" placeholder="URL Imagen">`,
+        preConfirm: () => {
+            return {
+                nombre: document.getElementById('swal-nombre').value,
+                kcal: parseFloat(document.getElementById('swal-kcal').value),
+                proteinas: parseFloat(document.getElementById('swal-prot').value),
+                carbos: parseFloat(document.getElementById('swal-carb').value),
+                costo: parseFloat(document.getElementById('swal-costo').value),
+                imagen_url: document.getElementById('swal-img').value,
+                activo: true
+            }
+        }
+    });
+    if (value) { await apiService.post('/foods', value); loadFoods(); }
+}
+const showEditFoodModal = async (f) => {
+    const { value } = await Swal.fire({
+        title: "Editar Alimento",
+        html: `<input id="swal-nombre" class="form-control mb-2" value="${f.nombre}"><input id="swal-kcal" type="number" class="form-control mb-2" value="${f.kcal}"><input id="swal-prot" type="number" class="form-control mb-2" value="${f.proteinas}"><input id="swal-carb" type="number" class="form-control mb-2" value="${f.carbos}"><input id="swal-costo" type="number" class="form-control mb-2" value="${f.costo}"><input id="swal-img" class="form-control" value="${f.imagen_url || ''}">`,
+        preConfirm: () => {
+            return {
+                nombre: document.getElementById('swal-nombre').value,
+                kcal: parseFloat(document.getElementById('swal-kcal').value),
+                proteinas: parseFloat(document.getElementById('swal-prot').value),
+                carbos: parseFloat(document.getElementById('swal-carb').value),
+                costo: parseFloat(document.getElementById('swal-costo').value),
+                imagen_url: document.getElementById('swal-img').value
+            }
+        }
+    });
+    if (value) { await apiService.patch('/foods/' + f.id, value); loadFoods(); }
+}
+const toggleFoodStatus = async (f) => { await apiService.patch('/foods/' + f.id, { activo: !f.activo }); loadFoods(); }
+const deleteFoodPermanently = async (f) => {
+    if ((await Swal.fire({ title: '¿Borrar?', icon: 'error', showCancelButton: true, confirmButtonColor: '#d33' })).isConfirmed) {
+        await apiService.deleteFoodHard(f.id); loadFoods();
     }
 }
 
-const showAddFoodModal = async () => {
-    const { value: formValues } = await Swal.fire({
-        title: "Agregar Nuevo Alimento",
-        html: `
-            <label class="form-label text-start w-100">Nombre</label><input id="swal-nombre" class="form-control" required>
-            <label class="form-label text-start w-100 mt-2">Calorías</label><input id="swal-kcal" type="number" step="0.1" class="form-control" required>
-            <label class="form-label text-start w-100 mt-2">Proteínas</label><input id="swal-proteinas" type="number" step="0.1" class="form-control" required>
-            <label class="form-label text-start w-100 mt-2">Carbohidratos</label><input id="swal-carbos" type="number" step="0.1" class="form-control" required>
-            <label class="form-label text-start w-100 mt-2">Costo</label><input id="swal-costo" type="number" step="1" class="form-control" required>
-            <label class="form-label text-start w-100 mt-2">URL Imagen</label><input id="swal-imagen-url" class="form-control">
-        `,
-        focusConfirm: false, showCancelButton: true, confirmButtonText: "Guardar",
-        preConfirm: () => {
-            const n = document.getElementById("swal-nombre").value, k = document.getElementById("swal-kcal").value, p = document.getElementById("swal-proteinas").value, c = document.getElementById("swal-carbos").value, cost = document.getElementById("swal-costo").value;
-            if (!n || !k || !p || !c || !cost) { Swal.showValidationMessage("Campos requeridos"); return false; }
-            return { nombre: n, kcal: parseFloat(k), proteinas: parseFloat(p), carbos: parseFloat(c), costo: parseFloat(cost), imagen_url: document.getElementById("swal-imagen-url").value || null, activo: true };
-        }
-    });
-    if (formValues) {
-        await apiService.post('/foods', formValues);
-        Swal.fire('Éxito', 'Alimento agregado', 'success'); await loadFoods();
-    }
-};
+// --- Lógica de Menús ---
 
-const showEditFoodModal = async (foodToEdit) => {
-    const { value: formValues } = await Swal.fire({
-        title: "Editar Alimento",
-        html: `
-            <label class="form-label text-start w-100">Nombre</label><input id="swal-nombre" class="form-control" value="${foodToEdit.nombre}" required>
-            <label class="form-label text-start w-100 mt-2">Calorías</label><input id="swal-kcal" type="number" step="0.1" class="form-control" value="${foodToEdit.kcal}" required>
-            <label class="form-label text-start w-100 mt-2">Proteínas</label><input id="swal-proteinas" type="number" step="0.1" class="form-control" value="${foodToEdit.proteinas}" required>
-            <label class="form-label text-start w-100 mt-2">Carbohidratos</label><input id="swal-carbos" type="number" step="0.1" class="form-control" value="${foodToEdit.carbos}" required>
-            <label class="form-label text-start w-100 mt-2">Costo</label><input id="swal-costo" type="number" step="1" class="form-control" value="${foodToEdit.costo}" required>
-            <label class="form-label text-start w-100 mt-2">URL Imagen</label><input id="swal-imagen-url" class="form-control" value="${foodToEdit.imagen_url || ''}">
-        `,
-        focusConfirm: false, showCancelButton: true, confirmButtonText: "Guardar",
-        preConfirm: () => {
-             return { nombre: document.getElementById("swal-nombre").value, kcal: parseFloat(document.getElementById("swal-kcal").value), proteinas: parseFloat(document.getElementById("swal-proteinas").value), carbos: parseFloat(document.getElementById("swal-carbos").value), costo: parseFloat(document.getElementById("swal-costo").value), imagen_url: document.getElementById("swal-imagen-url").value || null };
-        }
-    });
-    if (formValues) {
-        await apiService.patch('/foods/' + foodToEdit.id, formValues);
-        Swal.fire('Éxito', 'Actualizado', 'success'); await loadFoods();
-    }
-};
-
-const toggleFoodStatus = async (food) => {
+async function loadPredeterminedMenus() {
+    isLoadingMenus.value = true;
     try {
-        await apiService.patch('/foods/' + food.id, { activo: !food.activo });
-        const status = !food.activo ? "Activado" : "Desactivado";
-        const toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
-        toast.fire({ icon: 'success', title: `Alimento ${status}` });
-        await loadFoods();
-    } catch (error) {
-        Swal.fire('Error', error.message, 'error');
-    }
-};
+        predeterminedMenus.value = await apiService.getMenus();
+        isLoadingMenus.value = false;
+    } catch (error) { isLoadingMenus.value = false; }
+}
 
-async function deleteFoodPermanently(food) {
-    const result = await Swal.fire({
-        title: '¿Eliminar Alimento?',
-        text: `Se borrará "${food.nombre}" de la base de datos.`,
-        icon: 'error',
+const showAddMenuModal = async () => {
+    const { value } = await Swal.fire({
+        title: "Crear Menú",
+        html: `
+            <input id="menu-nombre" class="form-control mb-2" placeholder="Nombre (Ej: Lunes Fit)">
+            <textarea id="menu-desc" class="form-control mb-2" placeholder="Descripción"></textarea>
+            <input id="menu-img" class="form-control" placeholder="URL Imagen (jpg/png)">
+        `,
         showCancelButton: true,
-        confirmButtonColor: '#d33',
-        confirmButtonText: 'Sí, borrar'
+        confirmButtonText: 'Crear',
+        preConfirm: () => {
+            const nombre = document.getElementById('menu-nombre').value;
+            if (!nombre) Swal.showValidationMessage('Nombre requerido');
+            return {
+                nombre: nombre,
+                descripcion: document.getElementById('menu-desc').value,
+                imagen_url: document.getElementById('menu-img').value
+            }
+        }
     });
-    if (result.isConfirmed) {
+
+    if (value) {
         try {
-            await apiService.deleteFoodHard(food.id);
-            Swal.fire('Borrado', 'Alimento eliminado permanentemente.', 'success');
-            await loadFoods();
+            await apiService.createMenu(value);
+            Swal.fire('Creado', 'Menú creado correctamente', 'success');
+            loadPredeterminedMenus();
         } catch (error) {
             Swal.fire('Error', error.message, 'error');
         }
     }
-}
+};
 
-// --- Menús ---
-async function loadPredeterminedMenus() { try { predeterminedMenus.value = await apiService.get('/menus-predeterminados'); } catch (e) {} }
-const showAddPredeterminedMenuModal = () => Swal.fire('Info', 'Próximamente', 'info');
-const showEditPredeterminedMenuItemsModal = () => Swal.fire('Info', 'Próximamente', 'info');
-const deletePredeterminedMenu = () => Swal.fire('Info', 'Próximamente', 'info');
+const showEditMenuModal = async (menu) => {
+    const { value } = await Swal.fire({
+        title: "Editar Información del Menú",
+        html: `
+            <label class="form-label text-start w-100">Nombre</label>
+            <input id="edit-menu-nombre" class="form-control mb-2" value="${menu.nombre}">
+            <label class="form-label text-start w-100">Descripción</label>
+            <textarea id="edit-menu-desc" class="form-control mb-2">${menu.descripcion || ''}</textarea>
+            <label class="form-label text-start w-100">URL Imagen</label>
+            <input id="edit-menu-img" class="form-control" value="${menu.imagen_url || ''}">
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Guardar',
+        preConfirm: () => {
+            const nombre = document.getElementById('edit-menu-nombre').value;
+            if (!nombre) Swal.showValidationMessage('Nombre requerido');
+            return {
+                nombre: nombre,
+                descripcion: document.getElementById('edit-menu-desc').value,
+                imagen_url: document.getElementById('edit-menu-img').value
+            }
+        }
+    });
+
+    if (value) {
+        try {
+            await apiService.updateMenu(menu.id, value);
+            Swal.fire('Actualizado', 'Información del menú actualizada', 'success');
+            loadPredeterminedMenus();
+        } catch (error) {
+            Swal.fire('Error', error.message, 'error');
+        }
+    }
+};
+
+const showEditMenuItems = async (menu) => {
+    if (foods.value.length === 0) await loadFoods();
+    
+    const updateSwalContent = async (currentMenuId) => {
+        const menuDetail = await apiService.getMenuDetail(currentMenuId);
+        
+        let itemsHtml = '<ul class="list-group mb-3">';
+        if (menuDetail.items.length === 0) {
+            itemsHtml += '<li class="list-group-item text-muted text-center">Sin alimentos</li>';
+        } else {
+            menuDetail.items.forEach(item => {
+                itemsHtml += `
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>${item.alimento?.nombre || item.alimento_id} (x${item.cantidad})</span>
+                        <button class="btn btn-sm btn-outline-danger btn-delete-item" data-id="${item.alimento_id}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </li>
+                `;
+            });
+        }
+        itemsHtml += '</ul>';
+
+        const foodOptions = foods.value.filter(f => f.activo).map(f => `<option value="${f.id}">${f.nombre}</option>`).join('');
+
+        const html = `
+            <div class="text-start">
+                <h6>Alimentos en el menú:</h6>
+                ${itemsHtml}
+                <hr>
+                <h6>Agregar Alimento:</h6>
+                <div class="d-flex gap-2">
+                    <select id="add-food-id" class="form-select">
+                        <option value="">Seleccionar...</option>
+                        ${foodOptions}
+                    </select>
+                    <input id="add-food-qty" type="number" class="form-control" value="1" style="width: 80px;">
+                    <button id="btn-add-item" class="btn btn-success"><i class="fas fa-plus"></i></button>
+                </div>
+            </div>
+        `;
+        
+        Swal.getHtmlContainer().innerHTML = html;
+
+        document.getElementById('btn-add-item').onclick = async () => {
+            const foodId = document.getElementById('add-food-id').value;
+            const qty = document.getElementById('add-food-qty').value;
+            if (!foodId) return;
+            try {
+                document.getElementById('btn-add-item').innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                await apiService.addMenuItem(currentMenuId, { alimento_id: parseInt(foodId), cantidad: parseInt(qty) });
+                await updateSwalContent(currentMenuId); 
+            } catch (e) {
+                Swal.showValidationMessage(e.message);
+            }
+        };
+
+        document.querySelectorAll('.btn-delete-item').forEach(btn => {
+            btn.onclick = async () => {
+                const foodId = btn.getAttribute('data-id');
+                try {
+                    await apiService.removeMenuItem(currentMenuId, foodId);
+                    await updateSwalContent(currentMenuId);
+                } catch (e) {
+                    Swal.showValidationMessage(e.message);
+                }
+            };
+        });
+    };
+
+    await Swal.fire({
+        title: `Gestionar: ${menu.nombre}`,
+        html: '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>',
+        showConfirmButton: false,
+        showCloseButton: true,
+        width: 600,
+        didOpen: () => {
+            updateSwalContent(menu.id);
+        },
+        willClose: () => {
+            loadPredeterminedMenus(); 
+        }
+    });
+};
+
+const deleteMenu = async (menu) => {
+    if ((await Swal.fire({ title: '¿Borrar Menú?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' })).isConfirmed) {
+        await apiService.deleteMenu(menu.id);
+        loadPredeterminedMenus();
+    }
+}
 
 onMounted(async () => {
     if (!isUserAdmin.value) { Swal.fire('Acceso Denegado', '', 'error'); authService.logout(); return; }
@@ -258,7 +300,7 @@ onMounted(async () => {
       <ul class="nav nav-tabs mb-4">
         <li class="nav-item"><a class="nav-link" :class="{ active: activeTab === 'users' }" href="#" @click.prevent="activeTab = 'users'"><i class="fas fa-users me-2"></i> Usuarios</a></li>
         <li class="nav-item"><a class="nav-link" :class="{ active: activeTab === 'foods' }" href="#" @click.prevent="activeTab = 'foods'"><i class="fas fa-utensils me-2"></i> Alimentos</a></li>
-        <li class="nav-item"><a class="nav-link" :class="{ active: activeTab === 'menus' }" href="#" @click.prevent="activeTab = 'menus'"><i class="fas fa-book-open me-2"></i> Menús</a></li>
+        <li class="nav-item"><a class="nav-link" :class="{ active: activeTab === 'menus' }" href="#" @click.prevent="activeTab = 'menus'"><i class="fas fa-book-open me-2"></i> Menús Predet.</a></li>
       </ul>
 
       <div v-if="activeTab === 'users'" class="card p-4 card-shadow">
@@ -277,11 +319,7 @@ onMounted(async () => {
                           <td>#{{ user.id }}</td>
                           <td><div class="fw-bold">{{ user.nombre }}</div></td>
                           <td>{{ user.email }}</td>
-                          <td>
-                              <span :class="['badge', (user.rol?.nombre === 'Admin' || user.rol_id === 2) ? 'bg-danger' : 'bg-secondary']">
-                                  {{ user.rol?.nombre || (user.rol_id === 2 ? 'Admin' : 'Usuario') }}
-                              </span>
-                          </td>
+                          <td><span :class="['badge', (user.rol?.nombre === 'Admin' || user.rol_id === 2) ? 'bg-danger' : 'bg-secondary']">{{ user.rol?.nombre || (user.rol_id === 2 ? 'Admin' : 'Usuario') }}</span></td>
                           <td><span :class="['badge', user.activo ? 'bg-success' : 'bg-secondary']">{{ user.activo ? 'Activo' : 'Inactivo' }}</span></td>
                           <td>
                             <select class="form-select form-select-sm" style="min-width: 120px;" :value="user.membresia_id" @change="updateUserPlan(user, parseInt($event.target.value))">
@@ -306,21 +344,10 @@ onMounted(async () => {
           </div>
            <div class="table-responsive">
               <table class="table table-hover align-middle">
-                  <thead class="table-light">
-                      <tr>
-                          <th style="width: 80px;">Imagen</th>
-                          <th>Nombre</th>
-                          <th>Kcal</th>
-                          <th>Prot. (g)</th>
-                          <th>Carb. (g)</th>
-                          <th>Costo</th>
-                          <th>Estado</th>
-                          <th>Acciones</th>
-                      </tr>
-                  </thead>
+                  <thead class="table-light"><tr><th style="width: 80px;">Imagen</th><th>Nombre</th><th>Kcal</th><th>Prot. (g)</th><th>Carb. (g)</th><th>Costo</th><th>Estado</th><th>Acciones</th></tr></thead>
                   <tbody>
                       <tr v-for="food in foods" :key="food.id">
-                          <td><img :src="food.imagen_url || 'https://via.placeholder.com/50'" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
+                          <td><img :src="food.imagen_url || 'https://via.placeholder.com/50'" @error="handleImageError" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
                           <td><div class="fw-bold">{{ food.nombre }}</div></td>
                           <td>{{ food.kcal }}</td>
                           <td>{{ food.proteinas }}</td>
@@ -338,7 +365,38 @@ onMounted(async () => {
            </div>
       </div>
 
-      <div v-if="activeTab === 'menus'" class="card p-4 card-shadow text-center p-5"><h5 class="fw-bold mb-3">Gestión de Menús</h5><p class="text-muted">Funcionalidad completa en el backend.</p></div>
+      <div v-if="activeTab === 'menus'" class="card p-4 card-shadow">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+              <h5 class="fw-bold">Gestión de Menús</h5>
+              <button class="btn btn-success" @click="showAddMenuModal"><i class="fas fa-plus me-1"></i> Crear Menú</button>
+          </div>
+          
+          <div v-if="isLoadingMenus" class="text-center p-5"><i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i></div>
+          <div v-else class="table-responsive">
+              <table class="table table-hover align-middle">
+                  <thead class="table-light">
+                      <tr><th>ID</th><th>Imagen</th><th>Nombre</th><th>Descripción</th><th># Items</th><th>Acciones</th></tr>
+                  </thead>
+                  <tbody>
+                      <tr v-for="menu in predeterminedMenus" :key="menu.id">
+                          <td>#{{ menu.id }}</td>
+                          <td><img :src="menu.imagen_url || 'https://via.placeholder.com/50'" @error="handleImageError" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
+                          <td><div class="fw-bold">{{ menu.nombre }}</div></td>
+                          <td><small class="text-muted">{{ menu.descripcion || 'Sin descripción' }}</small></td>
+                          <td><span class="badge bg-info text-dark">{{ menu.items.length }}</span></td>
+                          <td>
+                              <button class="btn btn-sm btn-outline-warning me-1" @click="showEditMenuModal(menu)" title="Editar Info"><i class="fas fa-edit"></i></button>
+                              <button class="btn btn-sm btn-outline-primary me-1" @click="showEditMenuItems(menu)" title="Editar Ingredientes"><i class="fas fa-layer-group"></i></button>
+                              <button class="btn btn-sm btn-outline-danger" @click="deleteMenu(menu)" title="Eliminar"><i class="fas fa-trash"></i></button>
+                          </td>
+                      </tr>
+                      <tr v-if="predeterminedMenus.length === 0">
+                          <td colspan="6" class="text-center text-muted py-4">No hay menús creados.</td>
+                      </tr>
+                  </tbody>
+              </table>
+          </div>
+      </div>
   </main>
 </template>
 <style scoped>
