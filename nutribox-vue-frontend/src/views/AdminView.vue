@@ -5,23 +5,24 @@ import apiService from '@/services/api.service';
 import { isAdmin, getUserDetail } from '@/utils/user';
 import authService from '@/services/auth.service';
 
-// Estado
+// --- ESTADO GLOBAL ---
 const activeTab = ref('users'); 
 const users = ref([]);
 const memberships = ref([]);
 const foods = ref([]);
 const predeterminedMenus = ref([]);
-const orders = ref([]); // <-- NUEVO: Pedidos
+const orders = ref([]);
 
 const isLoadingUsers = ref(false);
 const isLoadingFoods = ref(false);
 const isLoadingMenus = ref(false);
-const isLoadingOrders = ref(false); // <-- NUEVO
-const orderFilter = ref('Confirmada'); // Por defecto solo confirmadas
+const isLoadingOrders = ref(false);
+const orderFilter = ref('Confirmada');
 
 const isUserAdmin = computed(() => isAdmin());
 const currentUser = getUserDetail(); 
 
+// --- HELPERS ---
 function formatCurrency(value) {
     const numberValue = Number(value);
     if (isNaN(numberValue)) return '$ 0';
@@ -33,22 +34,30 @@ function formatDate(dateString) {
     return date.toLocaleDateString('es-CO', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
-// --- Función de error de imagen ---
-const handleImageError = (event) => { event.target.src = 'https://via.placeholder.com/50?text=Menu'; };
+const handleImageError = (event) => { event.target.src = 'https://via.placeholder.com/50?text=Sin+Img'; };
 
-// --- Lógica de Usuarios ---
+// ==========================================
+// 1. LOGICA DE USUARIOS
+// ==========================================
 async function loadMemberships() { try { memberships.value = await apiService.get('/users/membresias/list'); } catch (e) {} }
-async function loadUsers() { isLoadingUsers.value = true; try { users.value = await apiService.get('/users'); isLoadingUsers.value = false; } catch (e) { isLoadingUsers.value = false; } }
+
+async function loadUsers() {
+    isLoadingUsers.value = true;
+    try { users.value = await apiService.get('/users'); isLoadingUsers.value = false; } catch (e) { isLoadingUsers.value = false; }
+}
+
 async function updateUserPlan(user, newMembresiaId) {
     if (user.membresia_id === newMembresiaId) return;
     if ((await Swal.fire({ title: '¿Actualizar Plan?', icon: 'question', showCancelButton: true, confirmButtonText: 'Sí' })).isConfirmed) {
         await apiService.patch('/users/' + user.id, { membresia_id: newMembresiaId }); loadUsers();
     } else { loadUsers(); }
 }
+
 async function toggleUserStatus(user) {
     if (user.id === currentUser.id) return Swal.fire('Error', 'No puedes desactivarte a ti mismo', 'error');
     await apiService.updateUser(user.id, { activo: !user.activo }); loadUsers();
 }
+
 async function changeUserRole(user) {
     if (user.id === currentUser.id) return Swal.fire('Error', 'No puedes cambiar tu propio rol', 'error');
     const newRole = (user.rol_id === 2 || user.rol?.nombre === 'Admin') ? 1 : 2;
@@ -56,6 +65,7 @@ async function changeUserRole(user) {
         await apiService.patch('/users/' + user.id, { rol_id: newRole }); loadUsers();
     }
 }
+
 async function deleteUserPermanently(user) {
     if (user.id === currentUser.id) return;
     if ((await Swal.fire({ title: '¿Borrar Definitivamente?', icon: 'error', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Borrar' })).isConfirmed) {
@@ -63,54 +73,234 @@ async function deleteUserPermanently(user) {
     }
 }
 
-// --- Lógica de Alimentos ---
-async function loadFoods() { isLoadingFoods.value = true; try { foods.value = await apiService.get('/foods?only_active=all'); isLoadingFoods.value = false; } catch (e) { isLoadingFoods.value = false; } }
-const showAddFoodModal = async () => { /* ... (Código anterior) ... */ }; // Mantener simplificado para ahorrar espacio en el ejemplo
-// ... (Funciones de alimentos showAddFoodModal, showEditFoodModal, toggleFoodStatus, deleteFoodPermanently aquí, son las mismas que antes) ...
-// Para que funcione al copiar y pegar, incluiré las versiones cortas funcionales:
-const showEditFoodModal = async (f) => {
-    const { value } = await Swal.fire({ title: "Editar", html: `<input id="n" class="form-control mb-2" value="${f.nombre}"><input id="k" type="number" class="form-control mb-2" value="${f.kcal}"><input id="p" type="number" class="form-control mb-2" value="${f.proteinas}"><input id="c" type="number" class="form-control mb-2" value="${f.carbos}"><input id="cost" type="number" class="form-control mb-2" value="${f.costo}"><input id="i" class="form-control" value="${f.imagen_url||''}">`, preConfirm:()=>{return{nombre:document.getElementById('n').value,kcal:parseFloat(document.getElementById('k').value),proteinas:parseFloat(document.getElementById('p').value),carbos:parseFloat(document.getElementById('c').value),costo:parseFloat(document.getElementById('cost').value),imagen_url:document.getElementById('i').value}}});
-    if(value){await apiService.patch('/foods/'+f.id,value);loadFoods();}
-};
-const toggleFoodStatus=async(f)=>{await apiService.patch('/foods/'+f.id,{activo:!f.activo});loadFoods();};
-const deleteFoodPermanently=async(f)=>{if((await Swal.fire({title:'¿Borrar?',icon:'error',showCancelButton:true,confirmButtonColor:'#d33'})).isConfirmed){await apiService.deleteFoodHard(f.id);loadFoods();}};
-const showAddFoodModal_Full=async()=>{ /* ... */ }; // La versión completa ya la tienes, usa la lógica de arriba si prefieres
+// ==========================================
+// 2. LOGICA DE ALIMENTOS
+// ==========================================
+async function loadFoods() {
+    isLoadingFoods.value = true;
+    try { foods.value = await apiService.get('/foods?only_active=all'); isLoadingFoods.value = false; } catch (e) { isLoadingFoods.value = false; }
+}
 
-// --- Lógica de Menús ---
-async function loadPredeterminedMenus() { isLoadingMenus.value = true; try { predeterminedMenus.value = await apiService.getMenus(); isLoadingMenus.value = false; } catch (e) { isLoadingMenus.value = false; } }
-// ... (Funciones de menús: showAddMenuModal, showEditMenuModal, showEditMenuItems, deleteMenu - son las mismas) ...
-
-// --- NUEVA LÓGICA: PEDIDOS (LONCHERAS CONFIRMADAS) ---
-async function loadOrders() {
-    isLoadingOrders.value = true;
-    try {
-        // Si filter es 'Todas', enviamos null al servicio para que traiga todo
-        const status = orderFilter.value === 'Todas' ? null : orderFilter.value;
-        orders.value = await apiService.getAdminLunchboxes(status);
-        isLoadingOrders.value = false;
-    } catch (error) {
-        console.error(error);
-        isLoadingOrders.value = false;
+const showAddFoodModal = async () => {
+    const { value } = await Swal.fire({
+        title: "Nuevo Alimento",
+        html: `
+            <input id="swal-nombre" class="form-control mb-2" placeholder="Nombre">
+            <input id="swal-kcal" type="number" class="form-control mb-2" placeholder="Kcal">
+            <input id="swal-prot" type="number" class="form-control mb-2" placeholder="Proteínas (g)">
+            <input id="swal-carb" type="number" class="form-control mb-2" placeholder="Carbos (g)">
+            <input id="swal-costo" type="number" class="form-control mb-2" placeholder="Costo">
+            <input id="swal-img" class="form-control" placeholder="URL Imagen (Opcional)">
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Guardar',
+        preConfirm: () => {
+            return {
+                nombre: document.getElementById('swal-nombre').value,
+                kcal: parseFloat(document.getElementById('swal-kcal').value),
+                proteinas: parseFloat(document.getElementById('swal-prot').value),
+                carbos: parseFloat(document.getElementById('swal-carb').value),
+                costo: parseFloat(document.getElementById('swal-costo').value),
+                imagen_url: document.getElementById('swal-img').value || null,
+                activo: true
+            }
+        }
+    });
+    if (value) {
+        try { await apiService.post('/foods', value); Swal.fire('Éxito', 'Alimento creado', 'success'); loadFoods(); }
+        catch(e) { Swal.fire('Error', e.message, 'error'); }
     }
 }
 
-// Función para ver detalle rápido del pedido
+const showEditFoodModal = async (f) => {
+    const { value } = await Swal.fire({
+        title: "Editar Alimento",
+        html: `
+            <label class="text-start w-100">Nombre</label><input id="swal-nombre" class="form-control mb-2" value="${f.nombre}">
+            <label class="text-start w-100">Kcal</label><input id="swal-kcal" type="number" class="form-control mb-2" value="${f.kcal}">
+            <label class="text-start w-100">Proteínas</label><input id="swal-prot" type="number" class="form-control mb-2" value="${f.proteinas}">
+            <label class="text-start w-100">Carbos</label><input id="swal-carb" type="number" class="form-control mb-2" value="${f.carbos}">
+            <label class="text-start w-100">Costo</label><input id="swal-costo" type="number" class="form-control mb-2" value="${f.costo}">
+            <label class="text-start w-100">Imagen</label><input id="swal-img" class="form-control" value="${f.imagen_url || ''}">
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Actualizar',
+        preConfirm: () => {
+            return {
+                nombre: document.getElementById('swal-nombre').value,
+                kcal: parseFloat(document.getElementById('swal-kcal').value),
+                proteinas: parseFloat(document.getElementById('swal-prot').value),
+                carbos: parseFloat(document.getElementById('swal-carb').value),
+                costo: parseFloat(document.getElementById('swal-costo').value),
+                imagen_url: document.getElementById('swal-img').value || null
+            }
+        }
+    });
+    if (value) { await apiService.patch('/foods/' + f.id, value); loadFoods(); }
+}
+
+const toggleFoodStatus = async (f) => { await apiService.patch('/foods/' + f.id, { activo: !f.activo }); loadFoods(); }
+
+const deleteFoodPermanently = async (f) => {
+    if ((await Swal.fire({ title: '¿Borrar?', text: 'Se eliminará de la BD', icon: 'error', showCancelButton: true, confirmButtonColor: '#d33' })).isConfirmed) {
+        await apiService.deleteFoodHard(f.id); loadFoods();
+    }
+}
+
+// ==========================================
+// 3. LOGICA DE MENUS
+// ==========================================
+async function loadPredeterminedMenus() {
+    isLoadingMenus.value = true;
+    try { predeterminedMenus.value = await apiService.getMenus(); isLoadingMenus.value = false; } catch (e) { isLoadingMenus.value = false; }
+}
+
+const showAddMenuModal = async () => {
+    const { value } = await Swal.fire({
+        title: "Crear Menú",
+        html: `
+            <input id="menu-nombre" class="form-control mb-2" placeholder="Nombre (Ej: Lunes Fit)">
+            <textarea id="menu-desc" class="form-control mb-2" placeholder="Descripción"></textarea>
+            <input id="menu-img" class="form-control" placeholder="URL Imagen">
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Crear',
+        preConfirm: () => {
+            const nombre = document.getElementById('menu-nombre').value;
+            if (!nombre) Swal.showValidationMessage('Nombre requerido');
+            return {
+                nombre: nombre,
+                descripcion: document.getElementById('menu-desc').value,
+                imagen_url: document.getElementById('menu-img').value
+            }
+        }
+    });
+
+    if (value) {
+        try {
+            await apiService.createMenu(value);
+            Swal.fire('Creado', 'Menú creado correctamente', 'success');
+            loadPredeterminedMenus();
+        } catch (error) {
+            Swal.fire('Error', error.message, 'error');
+        }
+    }
+};
+
+const showEditMenuModal = async (menu) => {
+    const { value } = await Swal.fire({
+        title: "Editar Info Menú",
+        html: `
+            <label class="w-100 text-start">Nombre</label><input id="edit-menu-nombre" class="form-control mb-2" value="${menu.nombre}">
+            <label class="w-100 text-start">Descripción</label><textarea id="edit-menu-desc" class="form-control mb-2">${menu.descripcion || ''}</textarea>
+            <label class="w-100 text-start">URL Imagen</label><input id="edit-menu-img" class="form-control" value="${menu.imagen_url || ''}">
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Guardar',
+        preConfirm: () => {
+            return {
+                nombre: document.getElementById('edit-menu-nombre').value,
+                descripcion: document.getElementById('edit-menu-desc').value,
+                imagen_url: document.getElementById('edit-menu-img').value
+            }
+        }
+    });
+
+    if (value) {
+        await apiService.updateMenu(menu.id, value);
+        loadPredeterminedMenus();
+    }
+};
+
+const showEditMenuItems = async (menu) => {
+    if (foods.value.length === 0) await loadFoods();
+    
+    const updateSwalContent = async (currentMenuId) => {
+        const menuDetail = await apiService.getMenuDetail(currentMenuId);
+        let itemsHtml = '<ul class="list-group mb-3">';
+        if (menuDetail.items.length === 0) itemsHtml += '<li class="list-group-item text-muted text-center">Sin alimentos</li>';
+        else {
+            menuDetail.items.forEach(item => {
+                itemsHtml += `
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>${item.alimento?.nombre} (x${item.cantidad})</span>
+                        <button class="btn btn-sm btn-outline-danger btn-delete-item" data-id="${item.alimento_id}"><i class="fas fa-trash"></i></button>
+                    </li>`;
+            });
+        }
+        itemsHtml += '</ul>';
+        
+        const foodOptions = foods.value.filter(f => f.activo).map(f => `<option value="${f.id}">${f.nombre}</option>`).join('');
+        
+        Swal.getHtmlContainer().innerHTML = `
+            <div class="text-start">
+                <h6>Alimentos en el menú:</h6>${itemsHtml}<hr>
+                <h6>Agregar Alimento:</h6>
+                <div class="d-flex gap-2">
+                    <select id="add-food-id" class="form-select"><option value="">Seleccionar...</option>${foodOptions}</select>
+                    <input id="add-food-qty" type="number" class="form-control" value="1" style="width: 80px;">
+                    <button id="btn-add-item" class="btn btn-success"><i class="fas fa-plus"></i></button>
+                </div>
+            </div>
+        `;
+        
+        // Re-bind events
+        document.getElementById('btn-add-item').onclick = async () => {
+            const fid = document.getElementById('add-food-id').value;
+            const qty = document.getElementById('add-food-qty').value;
+            if(fid) {
+                try { await apiService.addMenuItem(currentMenuId, { alimento_id: parseInt(fid), cantidad: parseInt(qty) }); await updateSwalContent(currentMenuId); }
+                catch(e) { Swal.showValidationMessage(e.message); }
+            }
+        };
+        document.querySelectorAll('.btn-delete-item').forEach(btn => {
+            btn.onclick = async () => { try { await apiService.removeMenuItem(currentMenuId, btn.getAttribute('data-id')); await updateSwalContent(currentMenuId); } catch(e){ Swal.showValidationMessage(e.message); } }
+        });
+    };
+
+    await Swal.fire({
+        title: `Ingredientes: ${menu.nombre}`,
+        html: 'Cargando...',
+        showConfirmButton: false,
+        showCloseButton: true,
+        width: 600,
+        didOpen: () => updateSwalContent(menu.id),
+        willClose: () => loadPredeterminedMenus()
+    });
+};
+
+const deleteMenu = async (menu) => {
+    if ((await Swal.fire({ title: '¿Borrar Menú?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' })).isConfirmed) {
+        await apiService.deleteMenu(menu.id);
+        loadPredeterminedMenus();
+    }
+}
+
+// ==========================================
+// 4. LOGICA DE PEDIDOS
+// ==========================================
+async function loadOrders() {
+    isLoadingOrders.value = true;
+    try {
+        const status = orderFilter.value === 'Todas' ? null : orderFilter.value;
+        orders.value = await apiService.getAdminLunchboxes(status);
+        isLoadingOrders.value = false;
+    } catch (error) { isLoadingOrders.value = false; }
+}
+
 const showOrderDetail = (order) => {
     const itemsHtml = order.items_detalle.map(i => `<li>${i}</li>`).join('');
     Swal.fire({
         title: `Pedido #${order.id}`,
         html: `
             <div class="text-start">
-                <p><strong>Cliente:</strong> ${order.padre_nombre} (${order.padre_email})</p>
+                <p><strong>Cliente:</strong> ${order.padre_nombre}</p>
                 <p><strong>Hijo:</strong> ${order.hijo_nombre}</p>
-                <p><strong>Fecha Entrega:</strong> ${formatDate(order.fecha)}</p>
                 <hr>
-                <h6>Contenido:</h6>
                 <ul>${itemsHtml}</ul>
-                <p class="text-end mt-2"><strong>Total: ${formatCurrency(order.costo_total)}</strong></p>
+                <p class="text-end"><strong>Total: ${formatCurrency(order.costo_total)}</strong></p>
             </div>
-        `,
-        confirmButtonText: 'Cerrar'
+        `
     });
 }
 
@@ -120,7 +310,7 @@ onMounted(async () => {
     loadUsers();
     loadFoods();
     loadPredeterminedMenus();
-    loadOrders(); // Cargar pedidos al inicio
+    loadOrders();
 });
 </script>
 
@@ -142,8 +332,7 @@ onMounted(async () => {
               <h5 class="fw-bold">Cuentas Registradas</h5>
               <button class="btn btn-sm btn-outline-primary" @click="loadUsers"><i class="fas fa-sync-alt"></i> Refrescar</button>
           </div>
-          <div v-if="isLoadingUsers" class="text-center p-5"><i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i></div>
-          <div v-else class="table-responsive">
+          <div class="table-responsive">
               <table class="table table-hover align-middle">
                   <thead class="table-light"><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th>Membresía</th><th>Acciones</th></tr></thead>
                   <tbody>
@@ -155,7 +344,7 @@ onMounted(async () => {
                           <td><span :class="['badge', user.activo ? 'bg-success' : 'bg-secondary']">{{ user.activo ? 'Activo' : 'Inactivo' }}</span></td>
                           <td><select class="form-select form-select-sm" style="min-width: 120px;" :value="user.membresia_id" @change="updateUserPlan(user, parseInt($event.target.value))"><option v-for="m in memberships" :key="m.id" :value="m.id">{{ m.tipo }}</option></select></td>
                           <td>
-                              <button :class="['btn', 'btn-sm', 'me-1', (user.rol_id === 2 || user.rol?.nombre === 'Admin') ? 'btn-outline-danger' : 'btn-outline-primary']" @click="changeUserRole(user)" :title="(user.rol_id === 2) ? 'Degradar' : 'Promover'"><i :class="['fas', (user.rol_id === 2) ? 'fa-user-minus' : 'fa-user-shield']"></i></button>
+                              <button :class="['btn', 'btn-sm', 'me-1', (user.rol_id === 2 || user.rol?.nombre === 'Admin') ? 'btn-outline-danger' : 'btn-outline-primary']" @click="changeUserRole(user)"><i :class="['fas', (user.rol_id === 2) ? 'fa-user-minus' : 'fa-user-shield']"></i></button>
                               <button :class="['btn', 'btn-sm', 'me-1', user.activo ? 'btn-outline-warning' : 'btn-outline-success']" @click="toggleUserStatus(user)"><i :class="['fas', user.activo ? 'fa-ban' : 'fa-check']"></i></button>
                               <button class="btn btn-sm btn-outline-danger" @click="deleteUserPermanently(user)"><i class="fas fa-trash"></i></button>
                           </td>
@@ -168,14 +357,14 @@ onMounted(async () => {
       <div v-if="activeTab === 'foods'" class="card p-4 card-shadow">
           <div class="d-flex justify-content-between align-items-center mb-4">
              <h5 class="fw-bold">Catálogo de Alimentos</h5>
-             <button class="btn btn-primary-nb" @click="showAddFoodModal"><i class="fas fa-plus me-1"></i> Agregar</button>
+             <button class="btn btn-success" @click="showAddFoodModal"><i class="fas fa-plus me-1"></i> Agregar</button>
           </div>
            <div class="table-responsive">
               <table class="table table-hover align-middle">
                   <thead class="table-light"><tr><th style="width: 80px;">Imagen</th><th>Nombre</th><th>Kcal</th><th>Prot. (g)</th><th>Carb. (g)</th><th>Costo</th><th>Estado</th><th>Acciones</th></tr></thead>
                   <tbody>
                       <tr v-for="food in foods" :key="food.id">
-                          <td><img :src="food.imagen_url || 'https://via.placeholder.com/50'" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
+                          <td><img :src="food.imagen_url || 'https://via.placeholder.com/50'" @error="handleImageError" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
                           <td><div class="fw-bold">{{ food.nombre }}</div></td>
                           <td>{{ food.kcal }} kcal</td><td>{{ food.proteinas }} g</td><td>{{ food.carbos }} g</td><td>{{ formatCurrency(food.costo) }}</td>
                           <td><span :class="['badge', food.activo ? 'bg-success' : 'bg-danger']">{{ food.activo ? 'Activo' : 'Inactivo' }}</span></td>
@@ -187,7 +376,7 @@ onMounted(async () => {
                       </tr>
                   </tbody>
               </table>
-           </div>
+          </div>
       </div>
 
       <div v-if="activeTab === 'menus'" class="card p-4 card-shadow">
@@ -195,8 +384,7 @@ onMounted(async () => {
               <h5 class="fw-bold">Gestión de Menús</h5>
               <button class="btn btn-success" @click="showAddMenuModal"><i class="fas fa-plus me-1"></i> Crear Menú</button>
           </div>
-          <div v-if="isLoadingMenus" class="text-center p-5"><i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i></div>
-          <div v-else class="table-responsive">
+          <div class="table-responsive">
               <table class="table table-hover align-middle">
                   <thead class="table-light"><tr><th>ID</th><th>Imagen</th><th>Nombre</th><th>Descripción</th><th># Items</th><th>Acciones</th></tr></thead>
                   <tbody>
@@ -212,6 +400,7 @@ onMounted(async () => {
                               <button class="btn btn-sm btn-outline-danger" @click="deleteMenu(menu)"><i class="fas fa-trash"></i></button>
                           </td>
                       </tr>
+                      <tr v-if="predeterminedMenus.length === 0"><td colspan="6" class="text-center text-muted">No hay menús creados.</td></tr>
                   </tbody>
               </table>
           </div>
@@ -219,62 +408,36 @@ onMounted(async () => {
 
       <div v-if="activeTab === 'orders'" class="card p-4 card-shadow">
           <div class="d-flex justify-content-between align-items-center mb-4">
-              <div>
-                  <h5 class="fw-bold">Control de Pedidos</h5>
-                  <p class="text-muted mb-0">Loncheras registradas por los padres.</p>
-              </div>
+              <h5 class="fw-bold">Control de Pedidos</h5>
               <div class="d-flex gap-2">
                   <select class="form-select" v-model="orderFilter" @change="loadOrders">
                       <option value="Confirmada">Solo Confirmadas</option>
-                      <option value="Todas">Todas (Inc. Borradores)</option>
+                      <option value="Todas">Todas</option>
                   </select>
                   <button class="btn btn-primary-nb" @click="loadOrders"><i class="fas fa-sync-alt"></i></button>
               </div>
           </div>
-
-          <div v-if="isLoadingOrders" class="text-center p-5"><i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i></div>
-          <div v-else-if="orders.length === 0" class="text-center p-5 text-muted">No hay pedidos con el filtro seleccionado.</div>
-          <div v-else class="table-responsive">
+          <div class="table-responsive">
               <table class="table table-hover align-middle">
-                  <thead class="table-light">
-                      <tr>
-                          <th>Fecha Entrega</th>
-                          <th>Cliente (Padre)</th>
-                          <th>Para (Hijo)</th>
-                          <th>Estado</th>
-                          <th>Resumen</th>
-                          <th>Total</th>
-                          <th>Acción</th>
-                      </tr>
-                  </thead>
+                  <thead class="table-light"><tr><th>Fecha Entrega</th><th>Cliente (Padre)</th><th>Para (Hijo)</th><th>Estado</th><th>Resumen</th><th>Total</th><th>Acción</th></tr></thead>
                   <tbody>
                       <tr v-for="order in orders" :key="order.id">
                           <td>{{ formatDate(order.fecha) }}</td>
-                          <td>
-                              <div class="fw-bold">{{ order.padre_nombre }}</div>
-                              <small class="text-muted">{{ order.padre_email }}</small>
-                          </td>
+                          <td><div class="fw-bold">{{ order.padre_nombre }}</div><small class="text-muted">{{ order.padre_email }}</small></td>
                           <td><span class="badge bg-light text-dark border">{{ order.hijo_nombre }}</span></td>
-                          <td>
-                              <span :class="['badge', order.estado === 'Confirmada' ? 'bg-success' : 'bg-warning text-dark']">
-                                  {{ order.estado }}
-                              </span>
-                          </td>
+                          <td><span :class="['badge', order.estado === 'Confirmada' ? 'bg-success' : 'bg-warning text-dark']">{{ order.estado }}</span></td>
                           <td>{{ order.total_items }} items</td>
                           <td class="fw-bold text-success">{{ formatCurrency(order.costo_total) }}</td>
-                          <td>
-                              <button class="btn btn-sm btn-outline-info" @click="showOrderDetail(order)" title="Ver Detalle Completo">
-                                  <i class="fas fa-receipt"></i>
-                              </button>
-                          </td>
+                          <td><button class="btn btn-sm btn-outline-info" @click="showOrderDetail(order)"><i class="fas fa-receipt"></i></button></td>
                       </tr>
                   </tbody>
               </table>
           </div>
       </div>
-
   </main>
 </template>
+
 <style scoped>
 .table td, .table th { vertical-align: middle; }
+:deep(.swal2-html-container) .form-label { text-align: left !important; width: 100% !important; margin-bottom: .25rem; }
 </style>
