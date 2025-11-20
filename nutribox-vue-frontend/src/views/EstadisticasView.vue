@@ -1,5 +1,5 @@
 ﻿<script setup>
-import { ref, onMounted, watch } from 'vue';
+import { ref, onMounted, watch, nextTick } from 'vue';
 import { hasRequiredMembership, getUserDetail } from '@/utils/user';
 import apiService from '@/services/api.service';
 import Swal from 'sweetalert2';
@@ -8,41 +8,24 @@ import authService from '@/services/auth.service';
 const canViewAdvanced = hasRequiredMembership('Premium');
 const canViewBasic = hasRequiredMembership('Estandar');
 
-// --- Refs para Plan Premium ---
 const hijos = ref([]);
 const selectedHijoId = ref(null);
-const isLoading = ref(false); // Para los gráficos
-const isLoadingData = ref(false); // Para el dropdown de hijos
+const isLoading = ref(false);
+const isLoadingData = ref(false);
 
-// --- Refs para Plan Estándar ---
-const isLoadingBasic = ref(true);
-const basicStats = ref({
-    avg_kcal: 0,
-    avg_proteinas: 0,
-    avg_carbos: 0
-});
+const basicStats = ref({ avg_kcal: 0, avg_proteinas: 0, avg_carbos: 0 });
 
-let caloriesChartInstance = null;
-let macrosChartInstance = null;
+let chartInstances = []; 
 
-// --- Colores ---
-const colorPrimary = '#4CAF50'; 
-const colorSecondary = '#FF9800'; 
-const colorAccent = '#2196F3';  
-const colorLightGreen = 'rgba(76, 175, 80, 0.2)';
-
-// --- Lógica para Plan Premium ---
 async function loadHijos() {
   isLoadingData.value = true;
   const user = getUserDetail();
   if (!user) { authService.logout(); return; }
-  
   try {
     hijos.value = await apiService.get('/children?usuario_id=' + user.id);
     isLoadingData.value = false;
   } catch (error) {
     isLoadingData.value = false;
-    Swal.fire('Error', 'No se pudieron cargar los hijos', 'error');
   }
 }
 
@@ -51,25 +34,30 @@ async function fetchAndRenderStats() {
   isLoading.value = true;
   try {
     const stats = await apiService.get('/children/' + selectedHijoId.value + '/statistics');
-    renderCharts(stats); 
+    
+    // Debug: Verificar si llegan datos
+    console.log("Datos recibidos:", stats); 
+    
+    if (stats.consumo_diario.length === 0) {
+        Swal.fire('Sin datos', 'No se encontraron loncheras confirmadas en los últimos 30 días.', 'info');
+        isLoading.value = false;
+        return;
+    }
+
+    await nextTick(); 
+    renderCharts(stats);
     isLoading.value = false;
   } catch (error) {
     isLoading.value = false;
-    Swal.fire('Error de Estadísticas', error.message || 'No se pudieron cargar los datos del gráfico', 'error');
+    Swal.fire('Error', error.message, 'error');
   }
 }
 
-// --- ### INICIO MODIFICACIÓN: Lógica para Plan Estándar ### ---
 async function loadBasicStats() {
-    isLoadingBasic.value = true;
     const user = getUserDetail();
-    if (!user) { authService.logout(); return; }
-
+    if (!user) return;
     try {
-        // Refrescar los datos del usuario para obtener los promedios más recientes
         const freshDetail = await apiService.get('/users/' + user.id + '/detail');
-        authService.saveUserDetail(freshDetail); // Actualiza localStorage
-
         if (freshDetail.resumen) {
             basicStats.value = {
                 avg_kcal: freshDetail.resumen.avg_kcal,
@@ -77,69 +65,76 @@ async function loadBasicStats() {
                 avg_carbos: freshDetail.resumen.avg_carbos
             };
         }
-        isLoadingBasic.value = false;
-    } catch (error) {
-        isLoadingBasic.value = false;
-        Swal.fire('Error', 'No se pudieron cargar las estadísticas básicas.', 'error');
-    }
+    } catch (e) {}
 }
-// --- ### FIN MODIFICACIÓN ### ---
 
 watch(selectedHijoId, fetchAndRenderStats);
 
 onMounted(() => {
-    if (canViewAdvanced.value) {
-        loadHijos();
-    } else if (canViewBasic.value) {
-        loadBasicStats(); // Carga las estadísticas básicas si es Estándar
-    }
+    if (canViewAdvanced) loadHijos();
+    else if (canViewBasic) loadBasicStats();
 });
 
-const renderCharts = (statsData) => {
-    if (typeof Chart === 'undefined' || !statsData) {
-        console.error("Chart.js no está definido o no hay datos");
-        return;
-    }
-    const caloriesCtx = document.getElementById('caloriesChart')?.getContext('2d');
-    if (caloriesCtx) {
-        if (caloriesChartInstance) caloriesChartInstance.destroy();
-        caloriesChartInstance = new Chart(caloriesCtx, {
+const renderCharts = (stats) => {
+    // Limpiar gráficos anteriores
+    chartInstances.forEach(chart => chart.destroy());
+    chartInstances = [];
+
+    const dates = stats.consumo_diario.map(d => d.fecha.slice(5)); 
+
+    // 1. TENDENCIA CALÓRICA
+    const ctxCal = document.getElementById('chartCalories')?.getContext('2d');
+    if (ctxCal) {
+        chartInstances.push(new Chart(ctxCal, {
             type: 'line',
             data: {
-                labels: statsData.consumo_diario.map(d => d.fecha),
+                labels: dates,
                 datasets: [{
                     label: 'Calorías (kcal)',
-                    data: statsData.consumo_diario.map(d => d.calorias),
-                    borderColor: colorPrimary,
-                    backgroundColor: colorLightGreen,
+                    data: stats.consumo_diario.map(d => d.calorias),
+                    borderColor: '#4CAF50',
+                    backgroundColor: 'rgba(76, 175, 80, 0.2)',
+                    tension: 0.3,
                     fill: true,
-                    tension: 0.3
+                    pointRadius: 6, // <-- IMPORTANTE: Puntos grandes para que se vean si hay pocos datos
+                    pointHoverRadius: 8
                 }]
             },
-            options: { scales: { y: { beginAtZero: false } } }
-        });
+            options: { responsive: true, plugins: { legend: { position: 'top' } } }
+        }));
     }
-    const macrosCtx = document.getElementById('macrosChart')?.getContext('2d');
-    if (macrosCtx) {
-        if (macrosChartInstance) macrosChartInstance.destroy();
-        const macroData = statsData.macro_porcentajes;
-        macrosChartInstance = new Chart(macrosCtx, {
+
+    // 2. MACROS
+    const ctxMacro = document.getElementById('chartMacros')?.getContext('2d');
+    if (ctxMacro) {
+        chartInstances.push(new Chart(ctxMacro, {
             type: 'doughnut',
             data: {
-                labels: ['Carbohidratos', 'Proteínas'],
+                labels: ['Proteínas', 'Carbohidratos'],
                 datasets: [{
-                    label: 'Distribución',
-                    data: [macroData.carbos_pct, macroData.proteinas_pct],
-                    backgroundColor: [colorSecondary, colorAccent],
-                    borderColor: '#fff',
-                    borderWidth: 2
+                    data: [stats.macro_porcentajes.proteinas_pct, stats.macro_porcentajes.carbos_pct],
+                    backgroundColor: ['#2196F3', '#FF9800']
+                }]
+            }
+        }));
+    }
+
+    // 3. COSTOS
+    const ctxCost = document.getElementById('chartCost')?.getContext('2d');
+    if (ctxCost) {
+        chartInstances.push(new Chart(ctxCost, {
+            type: 'bar',
+            data: {
+                labels: dates,
+                datasets: [{
+                    label: 'Gasto Diario ($)',
+                    data: stats.consumo_diario.map(d => d.costo),
+                    backgroundColor: '#FFC107',
+                    borderRadius: 4
                 }]
             },
-            options: {
-                 responsive: true,
-                 plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: (context) => (context.label || '') + ': ' + (context.parsed || 0) + '%' } } }
-            }
-        });
+            options: { scales: { y: { beginAtZero: true } } }
+        }));
     }
 };
 </script>
@@ -147,69 +142,56 @@ const renderCharts = (statsData) => {
 <template>
     <main class="flex-grow-1 p-4 bg-light">
         <div class="dashboard-header mb-4">
-            <h1 class="h3">Estadísticas {{ canViewAdvanced ? 'Avanzadas (Premium)' : (canViewBasic ? 'Básicas (Estandar)' : '') }}</h1>
-            <p class="text-muted">Análisis del consumo nutricional y reportes.</p>
+            <h1 class="h3">Estadísticas y Reportes</h1>
+            <p class="text-muted">Monitorea la nutrición y el presupuesto.</p>
         </div>
 
         <div v-if="canViewAdvanced">
-            <div class="card p-3 card-shadow mb-4">
-                <label for="hijoSelect" class="form-label fw-bold">Selecciona un Hijo para ver sus estadísticas</label>
-                <select id="hijoSelect" class="form-select" v-model="selectedHijoId" :disabled="isLoadingData">
-                    <option :value="null" disabled>
-                        {{ isLoadingData ? 'Cargando hijos...' : 'Selecciona un hijo' }}
-                    </option>
+            <div class="card p-4 card-shadow mb-4">
+                <h5 class="fw-bold">1. Selecciona un Hijo</h5>
+                <select class="form-select" v-model="selectedHijoId" :disabled="isLoadingData">
+                    <option :value="null">Selecciona un hijo</option>
                     <option v-for="h in hijos" :key="h.id" :value="h.id">{{ h.nombre }}</option>
                 </select>
             </div>
-            <div v-if="isLoading" class="text-center p-5">
-                <i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i>
-                <p class="mt-2 text-muted">Cargando estadísticas...</p>
-            </div>
-            <div v-else-if="!selectedHijoId" class="text-center p-5 text-muted">
-                Por favor, selecciona un hijo para ver sus gráficos.
-            </div>
-            <div v-else class="row g-4">
-                <div class="col-lg-7">
-                    <div class="card p-4 h-100 card-shadow">
-                         <h5 class="fw-bold mb-3">Consumo (Últimos 30 días)</h5>
-                         <canvas id="caloriesChart"></canvas>
+
+            <div v-if="isLoading" class="text-center py-5"><i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i></div>
+            
+            <div v-else-if="selectedHijoId" class="row g-4">
+                <div class="col-lg-8">
+                    <div class="card p-4 card-shadow h-100">
+                        <h5 class="fw-bold mb-3 text-success"><i class="fas fa-chart-line me-2"></i>Tendencia Calórica (30 días)</h5>
+                        <canvas id="chartCalories" height="200"></canvas>
                     </div>
                 </div>
-                <div class="col-lg-5">
-                     <div class="card p-4 h-100 card-shadow">
-                          <h5 class="fw-bold mb-3">Distribución de Macros (%)</h5>
-                          <canvas id="macrosChart"></canvas>
-                     </div>
+                <div class="col-lg-4">
+                    <div class="card p-4 card-shadow h-100">
+                        <h5 class="fw-bold mb-3 text-primary-nb"><i class="fas fa-chart-pie me-2"></i>Balance de Macros</h5>
+                        <canvas id="chartMacros" height="200"></canvas>
+                    </div>
                 </div>
-                <div class="col-12 mt-4">
-                    <button class="btn btn-primary-nb"><i class="fas fa-download me-2"></i> Descargar Reporte (Próximamente)</button>
+                <div class="col-12">
+                    <div class="card p-4 card-shadow">
+                        <h5 class="fw-bold mb-3 text-warning text-dark"><i class="fas fa-coins me-2"></i>Historial de Gastos</h5>
+                        <canvas id="chartCost" height="100"></canvas>
+                    </div>
                 </div>
+            </div>
+
+            <div v-else class="text-center p-5 text-muted">
+                <i class="fas fa-chart-bar fa-3x mb-3"></i>
+                <p>Selecciona un hijo para visualizar sus métricas avanzadas.</p>
             </div>
         </div>
         
         <div v-else-if="canViewBasic" class="card p-5 text-center card-shadow">
-            <h3 class="h4">Estadísticas Básicas (Promedio por Lonchera)</h3>
-            <p class="text-muted mb-4">Este es el promedio de todas tus loncheras confirmadas. Para gráficos avanzados, actualiza a Premium.</p>
-            
-            <div v-if="isLoadingBasic" class="text-center p-5">
-                <i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i>
-                <p class="mt-2 text-muted">Calculando promedios...</p>
-            </div>
-            
-            <div v-else class="row justify-content-center">
-                 <div class="col-md-6">
-                    <ul class="list-group list-group-flush">
-                         <li class="list-group-item">Promedio Kcal: <strong>{{ basicStats.avg_kcal }} kcal</strong></li>
-                         <li class="list-group-item">Promedio Proteínas: <strong>{{ basicStats.avg_proteinas }} g</strong></li>
-                         <li class="list-group-item">Promedio Carbohidratos: <strong>{{ basicStats.avg_carbos }} g</strong></li>
-                     </ul>
-                 </div>
-            </div>
+            <h3>Estadísticas Básicas</h3>
+            <p>Promedio Global: {{ basicStats.avg_kcal }} kcal</p>
+            <button class="btn btn-warning">Mejorar a Premium</button>
         </div>
-        <div v-else class="card p-5 text-center card-shadow">
-            <i class="fas fa-lock text-warning mb-3" style="font-size: 48px;"></i>
-            <h3 class="h4">Función de Plan Estándar o Premium</h3>
-            <p class="text-muted mb-4">Accede a estadísticas de consumo mejorando tu plan.</p>
+        
+        <div v-else class="card p-5 text-center text-danger">
+             Acceso Restringido. Actualiza tu plan.
         </div>
     </main>
 </template>

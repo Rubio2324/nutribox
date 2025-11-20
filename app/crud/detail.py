@@ -7,7 +7,8 @@ from app.db.models.lunchbox import Lonchera, LoncheraAlimento
 from app.db.models.restriction import Restriccion
 from app.db.models.alimento import Alimento
 
-# ... (Mantener funciones get_user_detail, get_child_detail, get_lunchbox_detail_full igual que antes) ...
+# ... (Funciones anteriores: get_user_detail, get_child_detail, get_lunchbox_detail_full se mantienen iguales) ...
+# Para asegurar que el archivo esté completo, incluyo todo el contenido necesario.
 
 def get_user_detail(db: Session, user_id: int) -> dict | None:
     user = db.get(Usuario, user_id)
@@ -39,8 +40,10 @@ def get_user_detail(db: Session, user_id: int) -> dict | None:
             func.sum(Alimento.kcal * LoncheraAlimento.cantidad).label('total_kcal'),
             func.sum(Alimento.proteinas * LoncheraAlimento.cantidad).label('total_proteinas'),
             func.sum(Alimento.carbos * LoncheraAlimento.cantidad).label('total_carbos')
-        ).join(LoncheraAlimento, Alimento.id == LoncheraAlimento.alimento_id).join(Lonchera, Lonchera.id == LoncheraAlimento.lonchera_id).where(Lonchera.hijo_id.in_(hijo_ids), Lonchera.estado.in_(['Confirmada', 'Archivada'])).first()
+        ).select_from(Lonchera).join(LoncheraAlimento).join(Alimento).where(Lonchera.hijo_id.in_(hijo_ids), Lonchera.estado.in_(['Confirmada', 'Archivada'])).first()
+        
         total_loncheras_confirmadas = db.scalar(select(func.count(Lonchera.id)).where(Lonchera.hijo_id.in_(hijo_ids), Lonchera.estado.in_(['Confirmada', 'Archivada']))) or 0
+        
         if total_loncheras_confirmadas > 0:
             avg_kcal = (total_nutrition_stats.total_kcal or 0) / total_loncheras_confirmadas
             avg_prot = (total_nutrition_stats.total_proteinas or 0) / total_loncheras_confirmadas
@@ -92,15 +95,15 @@ def get_lunchbox_detail_full(db: Session, lunchbox_id: int) -> dict | None:
     rest_count = db.scalar(select(func.count()).select_from(Restriccion).where(Restriccion.hijo_id == lonchera.hijo_id))
     return {"id": lonchera.id, "hijo": {"id": hijo.id, "nombre": hijo.nombre, "restricciones_count": rest_count or 0, "loncheras_activas": 0}, "fecha": lonchera.fecha, "estado": lonchera.estado, "items": items_data, "direccion": direccion_data, "nutricion_total": {"calorias": round(total_cal, 2), "proteinas": round(total_prot, 2), "carbohidratos": round(total_carb, 2), "costo_total": round(total_cost, 2)}, "alertas": alertas}
 
-# === AQUÍ ESTÁ LA MAGIA ===
+# --- CORRECCIÓN AQUÍ ---
 def get_advanced_statistics(db: Session, hijo_id: int) -> dict:
     hijo = db.get(Hijo, hijo_id)
     if not hijo: raise ValueError("Hijo no encontrado")
             
-    # Tomar últimos 30 días
+    # Filtro de fecha (últimos 30 días)
+    # IMPORTANTE: Asegúrate de tener loncheras confirmadas en este rango.
     fecha_limite = datetime.utcnow().date() - timedelta(days=30)
 
-    # Consultar agrupando por fecha para el gráfico de línea
     stmt = (
         select(
             Lonchera.fecha,
@@ -109,11 +112,11 @@ def get_advanced_statistics(db: Session, hijo_id: int) -> dict:
             func.sum(Alimento.carbos * LoncheraAlimento.cantidad).label('total_carbos'),
             func.sum(Alimento.costo * LoncheraAlimento.cantidad).label('total_costo')
         )
-        .join(LoncheraAlimento, Alimento.id == LoncheraAlimento.alimento_id)
-        .join(Lonchera, Lonchera.id == LoncheraAlimento.lonchera_id)
+        .select_from(Lonchera) # Empezamos desde Lonchera
+        .join(LoncheraAlimento, Lonchera.id == LoncheraAlimento.lonchera_id) # Unimos Items
+        .join(Alimento, Alimento.id == LoncheraAlimento.alimento_id)         # Unimos Alimentos
         .where(
             Lonchera.hijo_id == hijo_id,
-            # ¡OJO! Solo cuenta loncheras CONFIRMADAS o ARCHIVADAS, no borradores
             Lonchera.estado.in_(['Confirmada', 'Archivada']),
             Lonchera.fecha >= fecha_limite
         )
@@ -123,7 +126,6 @@ def get_advanced_statistics(db: Session, hijo_id: int) -> dict:
     
     consumo_diario_result = db.execute(stmt).all()
     
-    # Formatear para el frontend
     consumo_diario = [
         {
             "fecha": row.fecha.isoformat(),
@@ -135,12 +137,8 @@ def get_advanced_statistics(db: Session, hijo_id: int) -> dict:
         for row in consumo_diario_result
     ]
 
-    # Calcular totales para el gráfico de torta (macros)
     total_proteinas = sum(item['proteinas'] for item in consumo_diario)
     total_carbos = sum(item['carbos'] for item in consumo_diario)
-    
-    # Simulación de grasas (aprox 30% de kcal restantes si no tenemos dato exacto)
-    # O simplemente comparar Protes vs Carbos
     total_macros = total_proteinas + total_carbos
     
     macro_porcentajes = {
