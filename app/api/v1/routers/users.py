@@ -31,26 +31,18 @@ def list_memberships(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(require_admin)
 ):
-    """
-    Obtiene la lista de planes. Si no existen, los crea automáticamente (Auto-Seed).
-    """
-    # Definimos los planes obligatorios
+    """Obtiene la lista de planes. Si no existen, los crea automáticamente (Auto-Seed)."""
     required_plans = [
         {"tipo": "Free", "max_direcciones": 0},
         {"tipo": "Estandar", "max_direcciones": 1},
         {"tipo": "Premium", "max_direcciones": 3}
     ]
-    
-    # Verificamos y creamos si faltan
     for plan_data in required_plans:
         exists = db.query(Membresia).filter_by(tipo=plan_data["tipo"]).first()
         if not exists:
             new_plan = Membresia(tipo=plan_data["tipo"], max_direcciones=plan_data["max_direcciones"])
             db.add(new_plan)
-    
-    db.commit() # Guardamos los cambios si se creó algo nuevo
-
-    # Devolvemos la lista completa
+    db.commit()
     return db.scalars(select(Membresia)).all()
 
 @router.get("/{user_id}", response_model=UserRead, summary="Obtener un usuario por ID")
@@ -74,7 +66,6 @@ def update_user(
 ):
     obj = crud.get_by_id(db, user_id)
     if not obj: raise HTTPException(status_code=404, detail="Usuario no encontrado")
-    
     try:
         updated_user = crud.update(db, obj, payload)
         return db.scalar(
@@ -85,7 +76,7 @@ def update_user(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Desactivar usuario")
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Desactivar usuario (Soft Delete)")
 def deactivate_user(
     user_id: int, 
     db: Session = Depends(get_db),
@@ -94,4 +85,21 @@ def deactivate_user(
     obj = crud.get_by_id(db, user_id)
     if not obj: raise HTTPException(status_code=404, detail="Usuario no encontrado")
     crud.deactivate(db, obj)
+    return
+
+@router.delete("/{user_id}/force", status_code=status.HTTP_204_NO_CONTENT, summary="Eliminar usuario permanentemente")
+def delete_user_force(
+    user_id: int, 
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(require_admin)
+):
+    """Elimina un usuario de la base de datos permanentemente (Hard Delete)."""
+    obj = crud.get_by_id(db, user_id)
+    if not obj: raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+    # Evitar que un admin se borre a sí mismo
+    if obj.id == current_user.id:
+         raise HTTPException(status_code=400, detail="No puedes eliminar tu propia cuenta.")
+
+    crud.delete_permanently(db, obj)
     return

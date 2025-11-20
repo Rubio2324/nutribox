@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+﻿from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.db.models.core_models import Usuario, Rol, Membresia
 from app.core.security import get_password_hash
@@ -19,7 +19,6 @@ def update(db: Session, obj: Usuario, payload) -> Usuario:
     """Actualiza un usuario."""
     data = payload.model_dump(exclude_none=True)
     
-    # Validar email único si se está cambiando
     if "email" in data and data["email"] != obj.email:
         existing = get_by_email(db, data["email"])
         if existing:
@@ -35,6 +34,11 @@ def update(db: Session, obj: Usuario, payload) -> Usuario:
 def deactivate(db: Session, obj: Usuario) -> None:
     """Desactiva un usuario (soft delete)."""
     obj.activo = False
+    db.commit()
+
+def delete_permanently(db: Session, obj: Usuario) -> None:
+    """Elimina un usuario permanentemente (hard delete)."""
+    db.delete(obj)
     db.commit()
 
 def _get_or_create_default_role(db: Session, nombre="Usuario") -> Rol:
@@ -71,7 +75,3 @@ def create(
     )
     db.add(u); db.commit(); db.refresh(u)
     return u
-
-def authenticate(db: Session, email: str, password: str) -> Usuario | None:
-    # tu lógica actual de auth…
-    ...

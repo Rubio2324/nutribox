@@ -17,6 +17,7 @@ const isLoadingFoods = ref(false);
 const isLoadingMenus = ref(false);
 
 const isUserAdmin = computed(() => isAdmin());
+const currentUser = getUserDetail(); 
 
 function formatCurrency(value) {
     const numberValue = Number(value);
@@ -47,9 +48,7 @@ async function loadUsers() {
 
 async function updateUserPlan(user, newMembresiaId) {
     if (user.membresia_id === newMembresiaId) return;
-
     const planName = memberships.value.find(m => m.id === newMembresiaId)?.tipo;
-
     const result = await Swal.fire({
         title: '¿Cambiar Membresía?',
         text: `Vas a cambiar el plan de ${user.nombre} a "${planName}".`,
@@ -58,7 +57,6 @@ async function updateUserPlan(user, newMembresiaId) {
         confirmButtonColor: '#4CAF50',
         confirmButtonText: 'Sí, actualizar'
     });
-
     if (result.isConfirmed) {
         try {
             Swal.showLoading();
@@ -73,6 +71,48 @@ async function updateUserPlan(user, newMembresiaId) {
         }
     } else {
         loadUsers(); 
+    }
+}
+
+async function toggleUserStatus(user) {
+    const newStatus = !user.activo;
+    const actionText = newStatus ? "Activar" : "Desactivar";
+    try {
+        Swal.showLoading();
+        await apiService.updateUser(user.id, { activo: newStatus });
+        Swal.close();
+        // No mostramos alerta invasiva, solo actualizamos la tabla
+        const toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
+        toast.fire({ icon: 'success', title: `Usuario ${actionText.toLowerCase()}do` });
+        await loadUsers();
+    } catch (error) {
+        Swal.close();
+        Swal.fire('Error', error.message || 'No se pudo cambiar el estado', 'error');
+    }
+}
+
+async function deleteUserPermanently(user) {
+    const result = await Swal.fire({
+        title: '¿Eliminar Permanentemente?',
+        text: `Esta acción borrará a ${user.nombre} y todos sus datos (hijos, loncheras, etc). NO SE PUEDE DESHACER.`,
+        icon: 'error',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Sí, eliminar definitivamente'
+    });
+
+    if (result.isConfirmed) {
+        try {
+            Swal.fire({ title: 'Eliminando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            await apiService.deleteUserHard(user.id);
+            Swal.close();
+            Swal.fire('Eliminado', 'El usuario ha sido eliminado permanentemente.', 'success');
+            await loadUsers();
+        } catch (error) {
+            Swal.close();
+            Swal.fire('Error', error.message || 'No se pudo eliminar el usuario', 'error');
+        }
     }
 }
 
@@ -110,7 +150,6 @@ const showAddFoodModal = async () => {
         confirmButtonColor: "#4CAF50",
         cancelButtonColor: "#DC3545",
         confirmButtonText: "Guardar Alimento",
-        cancelButtonText: "Cancelar",
         preConfirm: () => {
             const nombre = document.getElementById("swal-nombre").value;
             const kcal = parseFloat(document.getElementById("swal-kcal").value);
@@ -118,12 +157,8 @@ const showAddFoodModal = async () => {
             const carbos = parseFloat(document.getElementById("swal-carbos").value);
             const costo = parseFloat(document.getElementById("swal-costo").value);
             const imagen_url = document.getElementById("swal-imagen-url").value || null;
-
             if (!nombre || isNaN(kcal) || isNaN(proteinas) || isNaN(carbos) || isNaN(costo)) {
                 Swal.showValidationMessage("Todos los campos numéricos y nombre son requeridos."); return false;
-            }
-            if (kcal < 0 || proteinas < 0 || carbos < 0 || costo < 0) {
-                 Swal.showValidationMessage("Los valores numéricos no pueden ser negativos."); return false;
             }
             return { nombre, kcal, proteinas, carbos, costo, imagen_url, activo: true };
         }
@@ -149,7 +184,7 @@ const showEditFoodModal = async (foodToEdit) => {
         title: "Editar Alimento",
         html: `
             <label for="swal-nombre" class="form-label text-start w-100">Nombre</label>
-            <input id="swal-nombre" class="form-control" placeholder="Nombre" value="${foodToEdit.nombre}" required>
+            <input id="swal-nombre" class="form-control" value="${foodToEdit.nombre}" required>
             <label for="swal-kcal" class="form-label text-start w-100 mt-2">Calorías</label>
             <input id="swal-kcal" type="number" step="0.1" class="form-control" value="${foodToEdit.kcal}" required>
             <label for="swal-proteinas" class="form-label text-start w-100 mt-2">Proteínas</label>
@@ -199,8 +234,6 @@ const toggleFoodStatus = async (food) => {
         Swal.fire('Error', error.message, 'error');
     }
 };
-
-// --- Lógica de Menús ---
 
 async function loadPredeterminedMenus() {
     isLoadingMenus.value = true;
@@ -254,7 +287,7 @@ onMounted(async () => {
               <table class="table table-hover align-middle">
                   <thead class="table-light">
                       <tr>
-                          <th>ID</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th>Membresía (Plan)</th>
+                          <th>ID</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th>Membresía</th><th>Acciones</th>
                       </tr>
                   </thead>
                   <tbody>
@@ -271,13 +304,29 @@ onMounted(async () => {
                           <td>
                             <select 
                                 class="form-select form-select-sm" 
-                                style="min-width: 140px;"
+                                style="min-width: 120px;"
                                 :value="user.membresia_id"
                                 @change="updateUserPlan(user, parseInt($event.target.value))"
-                                :disabled="false" 
                             >
                                 <option v-for="m in memberships" :key="m.id" :value="m.id">{{ m.tipo }}</option>
                             </select>
+                          </td>
+                          <td>
+                              <button 
+                                :class="['btn', 'btn-sm', 'me-1', user.activo ? 'btn-outline-warning' : 'btn-outline-success']"
+                                @click="toggleUserStatus(user)"
+                                :title="user.activo ? 'Desactivar Usuario' : 'Activar Usuario'"
+                              >
+                                <i :class="['fas', user.activo ? 'fa-ban' : 'fa-check']"></i>
+                              </button>
+                              
+                              <button 
+                                class="btn btn-sm btn-outline-danger"
+                                @click="deleteUserPermanently(user)"
+                                title="Eliminar Permanentemente"
+                              >
+                                <i class="fas fa-trash"></i>
+                              </button>
                           </td>
                       </tr>
                   </tbody>

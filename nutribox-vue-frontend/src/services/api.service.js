@@ -80,6 +80,7 @@ const apiService = {
   getUsers: () => apiService.get('/users'),
   updateUser: (id, data) => apiService.patch(`/users/${id}`, data),
   getMemberships: () => apiService.get('/users/membresias/list'),
+  deleteUserHard: (id) => apiService.delete(`/users/${id}/force`),
 };
 
 export default apiService;
