@@ -4,9 +4,9 @@ import { hasRequiredMembership, getUserDetail } from '@/utils/user';
 import apiService from '@/services/api.service';
 import Swal from 'sweetalert2';
 import authService from '@/services/auth.service';
-import { useRouter } from 'vue-router'; // Importar router
+import { useRouter } from 'vue-router';
 
-const router = useRouter(); // Instancia del router
+const router = useRouter();
 
 const canViewAdvanced = hasRequiredMembership('Premium');
 const canViewBasic = hasRequiredMembership('Estandar');
@@ -25,8 +25,12 @@ function formatCurrency(value) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(value);
 }
 
-// Función para redirigir al inicio
-const goToHome = () => {
+// --- CAMBIO DE SEGURIDAD ---
+// Esta función ahora cierra la sesión antes de ir al home.
+// Esto asegura que si el usuario da "Atrás" en el navegador, 
+// el guardia de ruta lo mande al Login porque ya no tiene token.
+const goToPlans = () => {
+    authService.logout();
     router.push('/');
 };
 
@@ -338,7 +342,7 @@ const renderCharts = (stats) => {
 
             <hr class="my-4 w-50 mx-auto">
             <p class="text-muted mb-4">¿Quieres ver gráficos detallados, historial por hijo y tendencias?</p>
-            <button class="btn btn-warning btn-lg shadow-sm" @click="goToHome">Función Premium</button>
+            <button class="btn btn-warning btn-lg shadow-sm" @click="goToPlans">Función Premium</button>
         </div>
         
         <div v-else class="card p-5 text-center text-danger card-shadow border-0">

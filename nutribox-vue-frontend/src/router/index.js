@@ -47,35 +47,27 @@ router.beforeEach((to, from, next) => {
   const isAuthenticated = !!localStorage.getItem('nutribox_token');
   const user = getUserDetail(); 
 
-  // ### INICIO DE LA MODIFICACIÓN ###
-  // 1. Si el usuario está logueado Y trata de ir a Login o Register, redirigir a Dashboard
-  // (Se quitó 'to.name === 'home'' para permitir ver los planes)
-  if (isAuthenticated && (to.name === 'login' || to.name === 'register')) {
-    if (isAdmin()) {
-      next({ name: 'admin-foods' });
-    } else {
-      next({ name: 'dashboard' });
-    }
-  
-  // 2. Si el usuario NO está logueado Y trata de ir a una ruta protegida, redirigir a Login
-  } else if (to.meta.requiresAuth && !isAuthenticated) {
+  // --- MODIFICACIÓN: Se eliminó el bloqueo que impedía ver el Login si ya estabas logueado ---
+  // Esto permite que el botón "Atrás" del navegador funcione como esperas.
+
+  // 1. Si el usuario NO está logueado Y trata de ir a una ruta protegida, redirigir a Login
+  if (to.meta.requiresAuth && !isAuthenticated) {
     next({ name: 'login' });
   
-  // 3. Si el usuario está logueado pero no es Admin, y trata de ir a ruta de Admin
+  // 2. Si el usuario está logueado pero no es Admin, y trata de ir a ruta de Admin
   } else if (to.meta.requiresAdmin && (!user || !user.rol || user.rol.nombre !== 'Admin')) {
      console.error('Acceso denegado. Rol Admin requerido.');
      next({ name: 'dashboard' }); 
   
-  // 4. Si el usuario está logueado pero no tiene la membresía, redirigir a Dashboard
+  // 3. Si el usuario está logueado pero no tiene la membresía, redirigir a Dashboard
   } else if (to.meta.requiredMembership && !hasRequiredMembership(to.meta.requiredMembership)) {
     console.error('Acceso denegado. Plan ' + to.meta.requiredMembership + ' requerido.');
     next({ name: 'dashboard' });
   
-  // 5. En cualquier otro caso, permitir la navegación
+  // 4. En cualquier otro caso, permitir la navegación
   } else {
     next();
   }
-  // ### FIN DE LA MODIFICACIÓN ###
 });
 
 export default router
