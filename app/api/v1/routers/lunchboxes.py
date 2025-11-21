@@ -25,77 +25,46 @@ def recommend_lunchbox(
     payload: RecommendationRequest,
     db: Session = Depends(get_db)
 ):
-    """
-    Genera una combinación de alimentos balanceada (Proteína + Grano + Fruta/Verdura)
-    que no supere el presupuesto y respete las restricciones del niño.
-    """
-    # 1. Obtener restricciones del niño
     restricciones = db.scalars(select(Restriccion).where(Restriccion.hijo_id == payload.hijo_id)).all()
     alimentos_prohibidos_ids = {r.alimento_id for r in restricciones if r.tipo == "alergia" and r.alimento_id}
     textos_prohibidos = [r.texto.lower() for r in restricciones if r.tipo == "prohibido" and r.texto]
 
-    # 2. Obtener todos los alimentos activos
     alimentos = db.scalars(select(Alimento).where(Alimento.activo == True)).all()
     
-    # 3. Filtrar alimentos seguros (sin alergias)
     alimentos_seguros = []
     for a in alimentos:
-        if a.id in alimentos_prohibidos_ids:
-            continue
-        if any(t in a.nombre.lower() for t in textos_prohibidos):
-            continue
-        if a.costo > payload.presupuesto_maximo: # Filtrar si un solo item ya excede el presupuesto
-            continue
+        if a.id in alimentos_prohibidos_ids: continue
+        if any(t in a.nombre.lower() for t in textos_prohibidos): continue
+        if a.costo > payload.presupuesto_maximo: continue
         alimentos_seguros.append(a)
 
-    # 4. Clasificar por grupos nutricionales
-    grupos = {
-        "Proteínas": [],
-        "Granos": [], # Carbos complejos
-        "Verduras": [],
-        "Frutas": [],
-        "Bebidas": [], # Lácteos o Jugos (Otros)
-        "Otros": []
-    }
+    grupos = { "Proteínas": [], "Granos": [], "Verduras": [], "Frutas": [], "Bebidas": [], "Otros": [] }
 
     for a in alimentos_seguros:
         cat = a.categoria
-        if cat in grupos:
-            grupos[cat].append(a)
-        elif cat == "Lácteos" or "Jugo" in a.nombre: # Lógica simple para bebidas
-            grupos["Bebidas"].append(a)
-        else:
-            grupos["Otros"].append(a)
+        if cat in grupos: grupos[cat].append(a)
+        elif cat == "Lácteos" or "Jugo" in a.nombre: grupos["Bebidas"].append(a)
+        else: grupos["Otros"].append(a)
 
-    # 5. Algoritmo de selección (Intentar armar el combo)
     seleccion = []
     costo_actual = 0.0
-    
-    # Prioridad de selección para balance: 1. Proteína -> 2. Grano -> 3. Fruta/Verdura -> 4. Bebida
     categorias_prioridad = ["Proteínas", "Granos", ["Frutas", "Verduras"], "Bebidas"]
 
     for cat_target in categorias_prioridad:
         candidatos = []
-        if isinstance(cat_target, list): # Caso Frutas O Verduras
-            candidatos = grupos["Frutas"] + grupos["Verduras"]
-        else:
-            candidatos = grupos.get(cat_target, []) if cat_target in grupos else grupos.get("Otros", [])
+        if isinstance(cat_target, list): candidatos = grupos["Frutas"] + grupos["Verduras"]
+        else: candidatos = grupos.get(cat_target, []) if cat_target in grupos else grupos.get("Otros", [])
         
         if not candidatos: continue
-
-        # Barajar candidatos para variedad
         random.shuffle(candidatos)
 
-        # Buscar uno que quepa en el presupuesto restante
         for item in candidatos:
             if costo_actual + item.costo <= payload.presupuesto_maximo:
                 seleccion.append(item)
                 costo_actual += item.costo
-                break # Ya seleccionamos uno de este grupo, pasamos al siguiente grupo
+                break
     
-    if not seleccion:
-        raise HTTPException(status_code=404, detail="No se encontraron alimentos que se ajusten a ese presupuesto.")
-
+    if not seleccion: raise HTTPException(status_code=404, detail="No se encontraron alimentos que se ajusten a ese presupuesto.")
     return seleccion
 
 # --- ENDPOINTS EXISTENTES ---
@@ -115,16 +84,26 @@ def list_all_lunchboxes_admin(
         query = query.where(Lonchera.estado == status)
     query = query.order_by(Lonchera.fecha.desc())
     loncheras = db.scalars(query).unique().all()
+    
     results = []
     for l in loncheras:
-        # --- FILTRO DE SEGURIDAD: Omitir si el usuario o hijo ya no existen ---
-        if not l.hijo or not l.hijo.padre:
-            continue
-        # ---------------------------------------------------------------------
+        if not l.hijo or not l.hijo.padre: continue
 
         total_items = sum(item.cantidad for item in l.items)
-        costo_total = sum((item.alimento.costo * item.cantidad) for item in l.items)
         
+        # --- CORRECCIÓN DE SEGURIDAD ---
+        # Si el alimento fue borrado (Hard Delete), item.alimento es None.
+        # Usamos 'if item.alimento else 0' para evitar el crash.
+        costo_total = sum(
+            ((item.alimento.costo if item.alimento else 0) * item.cantidad) 
+            for item in l.items
+        )
+        
+        items_desc = []
+        for i in l.items:
+            nombre = i.alimento.nombre if i.alimento else "Item Eliminado"
+            items_desc.append(f"{int(i.cantidad)}x {nombre}")
+
         padre_nombre = l.hijo.padre.nombre
         padre_email = l.hijo.padre.email
         hijo_nombre = l.hijo.nombre
@@ -137,7 +116,7 @@ def list_all_lunchboxes_admin(
             "id": l.id, "fecha": l.fecha, "estado": l.estado,
             "padre_nombre": padre_nombre, "padre_email": padre_email, "hijo_nombre": hijo_nombre,
             "total_items": total_items, "costo_total": costo_total, "direccion_entrega": direccion_str,
-            "items_detalle": [f"{int(i.cantidad)}x {i.alimento.nombre}" for i in l.items]
+            "items_detalle": items_desc
         })
     return results
 
@@ -188,4 +167,3 @@ def remove_item(lunchbox_id: int, alimento_id: int, db: Session = Depends(get_db
 @router.delete("/{lunchbox_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_lunchbox(lunchbox_id: int, db: Session = Depends(get_db)):
     crud.delete(db, lunchbox_id); return
-
