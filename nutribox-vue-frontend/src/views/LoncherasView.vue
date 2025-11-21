@@ -28,9 +28,9 @@ const clearFilters = () => {
 };
 
 function getBadgeClass(estado) {
-    if (estado === "Confirmada") return "bg-success";
-    if (estado === "Borrador") return "bg-warning text-dark";
-    return "bg-secondary";
+    if (estado === "Confirmada") return "bg-success-subtle text-success border border-success";
+    if (estado === "Borrador") return "bg-warning-subtle text-warning-emphasis border border-warning";
+    return "bg-secondary-subtle text-secondary";
 }
 
 function formatCurrency(value) {
@@ -45,7 +45,7 @@ function getHijoName(hijoId) {
 function formatDate(dateString) {
     const parts = dateString.split('-');
     const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
-    return date.toLocaleDateString('es-CO', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    return date.toLocaleDateString('es-CO', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
 async function loadLunchboxes() {
@@ -96,88 +96,83 @@ async function viewDetail(id) {
     if (!detail) return;
 
     const itemsList = detail.items.map(item => 
-        `<li class="list-group-item d-flex justify-content-between align-items-center">
-            <span>${item.nombre}</span>
-            <span class="badge bg-light text-dark">${item.cantidad}x - ${(item.kcal * item.cantidad).toFixed(0)} kcal</span>
+        `<li class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
+            <span><i class="fas fa-utensils text-muted me-2"></i>${item.nombre}</span>
+            <span class="badge bg-light text-dark border">${item.cantidad}x</span>
          </li>`
     ).join("");
     
     const modalImage = detail.cover_image || 'https://via.placeholder.com/150?text=Lonchera';
 
     Swal.fire({
-        title: `Detalle: Lonchera de ${detail.hijo_nombre}`,
+        title: `<span class="text-primary-nb">Lonchera de ${detail.hijo_nombre}</span>`,
         html: `
-            <div class="text-center">
-                <img src="${modalImage}" alt="Lonchera" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">
+            <div class="text-center position-relative">
+                <img src="${modalImage}" alt="Lonchera" class="rounded-4 shadow-sm mb-3" style="width: 100%; height: 180px; object-fit: cover;">
             </div>
-            <div class="text-start mt-3">
-                <p class="text-muted">
-                    <i class="far fa-calendar-alt me-1"></i> Fecha: ${formatDate(detail.fecha)} <br>
-                    <span class="badge ${getBadgeClass(detail.estado)} mt-1">${detail.estado}</span>
-                </p>
+            <div class="text-start px-2">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <small class="text-muted text-capitalize"><i class="far fa-calendar-alt me-1"></i> ${formatDate(detail.fecha)}</small>
+                    <span class="badge ${getBadgeClass(detail.estado)}">${detail.estado}</span>
+                </div>
                 
-                <h5 class="mt-4 mb-2 border-bottom pb-2">Alimentos Incluidos (${detail.items.length})</h5>
-                <ul class="list-group list-group-flush">${itemsList}</ul>
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-2">Alimentos Incluidos</h6>
+                <ul class="list-group list-group-flush mb-3">${itemsList}</ul>
 
-                <h5 class="mt-4 mb-2 border-bottom pb-2">Nutrición y Costo Total</h5>
-                <ul class="list-group list-group-flush">
-                    <li class="list-group-item d-flex justify-content-between px-0">
-                        Calorías: <strong class="text-danger">${detail.total_calorias} kcal</strong>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between px-0">
-                        Proteínas: <strong>${detail.nutricion_total.proteinas.toFixed(1)} g</strong>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between px-0">
-                        Carbohidratos: <strong>${detail.nutricion_total.carbohidratos.toFixed(1)} g</strong>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between px-0">
-                        Costo Total: <strong>${formatCurrency(detail.total_costo)}</strong>
-                    </li>
-                </ul>
+                <div class="bg-light p-3 rounded-3">
+                    <div class="d-flex justify-content-between mb-1"><span>Calorías:</span> <strong class="text-danger">${detail.total_calorias} kcal</strong></div>
+                    <div class="d-flex justify-content-between mb-1"><span>Proteínas:</span> <strong>${detail.nutricion_total.proteinas.toFixed(1)} g</strong></div>
+                    <div class="d-flex justify-content-between border-top pt-2 mt-2"><span class="fs-5 fw-bold">Total:</span> <strong class="fs-5 text-success">${formatCurrency(detail.total_costo)}</strong></div>
+                </div>
             </div>
         `,
-        width: 600,
+        width: 500,
         confirmButtonColor: "#4CAF50",
-        confirmButtonText: "Cerrar"
+        confirmButtonText: "Cerrar",
+        customClass: {
+            popup: 'rounded-4'
+        }
     });
 }
 
 async function deleteLunchbox(id) {
     if ((await Swal.fire({ 
-        title: "¿Eliminar Lonchera?", 
+        title: "¿Eliminar?", 
         text: "Esta acción no se puede deshacer.", 
         icon: 'warning', 
         showCancelButton: true, 
         confirmButtonColor: '#d33',
-        confirmButtonText: 'Sí, eliminar',
-        cancelButtonText: 'Cancelar'
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, borrar',
+        customClass: { popup: 'rounded-4' }
     })).isConfirmed) {
         try {
             await apiService.delete('/lunchboxes/' + id);
             Swal.fire('Eliminada', 'La lonchera ha sido eliminada.', 'success');
             loadLunchboxes();
         } catch (error) {
-            Swal.fire('Error', 'No se pudo eliminar la lonchera.', 'error');
+            Swal.fire('Error', 'No se pudo eliminar.', 'error');
         }
     }
 }
 
 async function confirmLunchbox(id) {
     if ((await Swal.fire({ 
-        title: "¿Confirmar Lonchera?", 
-        text: "Al confirmar, quedará lista para entrega y contará para las estadísticas.", 
+        title: "¿Confirmar?", 
+        text: "Quedará lista para entrega.", 
         icon: 'question', 
         showCancelButton: true, 
         confirmButtonColor: '#4CAF50',
+        cancelButtonColor: '#6c757d',
         confirmButtonText: 'Sí, confirmar',
-        cancelButtonText: 'Cancelar'
+        customClass: { popup: 'rounded-4' }
     })).isConfirmed) {
         try {
             await apiService.patch('/lunchboxes/' + id, { estado: "Confirmada" });
-            Swal.fire('Confirmada', 'Lonchera confirmada exitosamente.', 'success');
+            Swal.fire('¡Listo!', 'Lonchera confirmada exitosamente.', 'success');
             loadLunchboxes();
         } catch (error) {
-            Swal.fire('Error', 'No se pudo confirmar la lonchera.', 'error');
+            Swal.fire('Error', 'No se pudo confirmar.', 'error');
         }
     }
 }
@@ -186,103 +181,103 @@ onMounted(() => { loadLunchboxes(); });
 </script>
 
 <template>
-    <main class="flex-grow-1 p-4 bg-light">
+    <main class="flex-grow-1 p-4 bg-light-subtle">
         
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-5 gap-3">
             <div>
                 <h1 class="h3 fw-bold text-dark mb-1">Mis Loncheras</h1>
-                <p class="text-muted mb-0">Historial de todas tus loncheras.</p>
+                <p class="text-muted mb-0">Gestiona el historial y estado de las comidas.</p>
             </div>
             
-            <div class="d-flex gap-2 flex-column flex-sm-row">
-                <select class="form-select card-shadow border-0 py-2 rounded-3" v-model="filterChild" style="min-width: 180px; cursor: pointer;">
+            <div class="d-flex gap-2 flex-column flex-sm-row bg-white p-2 rounded-4 shadow-sm">
+                <select class="form-select border-0 bg-transparent" v-model="filterChild" style="min-width: 150px; cursor: pointer;">
                     <option value="">Todos los hijos</option>
                     <option v-for="h in hijos" :key="h.id" :value="h.id">{{ h.nombre }}</option>
                 </select>
-
-                <input type="date" class="form-control card-shadow border-0 py-2 rounded-3" v-model="filterDate" style="min-width: 150px;">
-
-                <button class="btn btn-light card-shadow border-0 text-muted px-3 rounded-3" @click="clearFilters" title="Limpiar filtros">
-                    <i class="fas fa-undo"></i>
-                </button>
-
-                <router-link to="/crear-lonchera" class="btn btn-primary-nb text-white px-3 rounded-3 shadow-sm d-flex align-items-center">
+                <div class="vr d-none d-sm-block text-muted my-2"></div>
+                <input type="date" class="form-control border-0 bg-transparent" v-model="filterDate" style="min-width: 140px;">
+                <div class="vr d-none d-sm-block text-muted my-2"></div>
+                <button class="btn btn-light rounded-circle text-muted" @click="clearFilters" title="Limpiar"><i class="fas fa-undo"></i></button>
+                <router-link to="/crear-lonchera" class="btn btn-primary-nb text-white rounded-pill px-4 d-flex align-items-center fw-bold shadow-sm-hover">
                     <i class="fas fa-plus me-2"></i> Crear
                 </router-link>
             </div>
         </div>
 
         <div v-if="isLoading" class="text-center p-5">
-            <i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i>
-            <p class="mt-2">Cargando loncheras...</p>
+            <div class="spinner-border text-primary-nb" role="status"></div>
+            <p class="mt-2 text-muted small">Cargando tus loncheras...</p>
         </div>
 
-        <div v-else-if="filteredLunchboxes.length === 0" class="text-center p-5 text-muted card card-shadow border-0 rounded-3">
-             <i class="fas fa-box-open fa-3x mb-3 opacity-50"></i>
-             <p class="mb-3">No se encontraron loncheras con estos filtros.</p>
-             <router-link to="/crear-lonchera" class="btn btn-primary-nb mt-2 px-4 rounded-pill">Crear Nueva Lonchera</router-link>
+        <div v-else-if="filteredLunchboxes.length === 0" class="text-center p-5 bg-white rounded-4 shadow-sm border border-dashed">
+             <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">
+                <i class="fas fa-box-open fa-2x text-muted opacity-50"></i>
+             </div>
+             <h5 class="fw-bold text-dark">No hay loncheras aquí</h5>
+             <p class="text-muted small mb-3">No encontramos resultados con los filtros actuales.</p>
+             <router-link to="/crear-lonchera" class="btn btn-outline-primary rounded-pill px-4">Crear Nueva Lonchera</router-link>
         </div>
 
         <div v-else class="row g-4">
-            <div v-for="lb in filteredLunchboxes" :key="lb.id" class="col-md-4">
-                <div class="card h-100 card-shadow border-0 card-hover" style="border-radius: 16px; transition: all 0.2s;">
-                    <div class="position-relative text-center bg-light" style="height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-top-left-radius: 16px; border-top-right-radius: 16px;">
+            <div v-for="lb in filteredLunchboxes" :key="lb.id" class="col-md-6 col-lg-4 col-xl-3">
+                <div class="card h-100 border-0 shadow-sm card-hover overflow-hidden" style="border-radius: 20px;">
+                    
+                    <div class="position-relative bg-light" style="height: 160px;">
+                        <img v-if="lb.cover_image" :src="lb.cover_image" class="w-100 h-100 object-fit-cover transition-scale">
+                        <div v-else class="w-100 h-100 d-flex align-items-center justify-content-center bg-soft-green">
+                            <i class="fas fa-utensils text-success opacity-25" style="font-size: 3.5rem;"></i>
+                        </div>
                         
-                        <img v-if="lb.cover_image" :src="lb.cover_image" alt="Alimento" style="width: 100%; height: 100%; object-fit: cover;">
+                        <div class="position-absolute top-0 end-0 m-3">
+                            <span :class="['badge shadow-sm rounded-pill px-3 py-2', getBadgeClass(lb.estado)]">
+                                {{ lb.estado }}
+                            </span>
+                        </div>
                         
-                        <i v-else class="fas fa-utensils text-muted opacity-25" style="font-size: 4rem;"></i>
-                        
-                        <div class="position-absolute top-0 end-0 m-2">
-                            <span :class="['badge', getBadgeClass(lb.estado), 'shadow-sm']">{{ lb.estado }}</span>
+                        <div class="position-absolute bottom-0 start-0 w-100 p-3 bg-gradient-overlay text-white">
+                            <h5 class="fw-bold mb-0 text-truncate shadow-text">{{ lb.hijo_nombre }}</h5>
+                            <small class="opacity-75 text-capitalize">{{ formatDate(lb.fecha) }}</small>
                         </div>
                     </div>
 
-                    <div class="card-body d-flex flex-column p-4">
-                        <h5 class="card-title fw-bold mb-1 text-dark">{{ lb.hijo_nombre }}</h5>
-                        <p class="text-muted small mb-3"><i class="far fa-calendar-alt me-1"></i> {{ formatDate(lb.fecha) }}</p>
-                        
-                        <div class="mb-3">
-                            <p class="card-text mb-1 small text-muted">
-                                <i class="fas fa-layer-group me-1"></i> {{ lb.items_count }} alimentos
-                            </p>
-                            <p class="card-text mb-1 small text-muted">
-                                <i class="fas fa-fire me-1"></i> {{ lb.total_calorias }} kcal
-                            </p>
-                        </div>
-
-                        <div class="mt-auto pt-3 border-top">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="text-muted small">Total Estimado</span>
-                                <h5 class="fw-bold text-success mb-0">{{ formatCurrency(lb.total_costo) }}</h5>
+                    <div class="card-body p-3 pt-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="d-flex align-items-center text-muted small">
+                                <i class="fas fa-layer-group me-2 text-primary-nb"></i>
+                                <span>{{ lb.items_count }} items</span>
                             </div>
+                            <div class="d-flex align-items-center text-muted small">
+                                <i class="fas fa-fire me-2 text-warning"></i>
+                                <span>{{ lb.total_calorias }} kcal</span>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-end border-top pt-3 mt-2">
+                            <div>
+                                <small class="text-muted d-block" style="font-size: 0.75rem;">Total Estimado</small>
+                                <span class="h5 fw-bold text-dark mb-0">{{ formatCurrency(lb.total_costo) }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-white border-0 p-3 pt-0">
+                        <div class="d-grid gap-2 d-flex">
+                            <button class="btn btn-light flex-grow-1 rounded-3 fw-medium text-primary" @click="viewDetail(lb.id)">
+                                <i class="fas fa-eye me-1"></i> Ver
+                            </button>
                             
-                            <div class="d-grid gap-2">
-                                <button class="btn btn-outline-primary btn-sm rounded-3" @click="viewDetail(lb.id)">
-                                    Ver Detalle
-                                </button>
-                                
-                                <div class="d-flex gap-2">
-                                    <button 
-                                        v-if="lb.estado === 'Borrador'"
-                                        class="btn btn-success btn-sm flex-grow-1 rounded-3" 
-                                        @click="confirmLunchbox(lb.id)"
-                                        title="Confirmar Lonchera"
-                                    >
-                                        <i class="fas fa-check me-1"></i> Confirmar
-                                    </button>
-                                    
-                                    <button 
-                                        class="btn btn-outline-danger btn-sm rounded-3" 
-                                        :class="{ 'flex-grow-1': lb.estado !== 'Borrador' }"
-                                        @click="deleteLunchbox(lb.id)"
-                                        title="Eliminar"
-                                    >
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </div>
-                            </div>
+                            <button v-if="lb.estado === 'Borrador'" 
+                                    class="btn btn-success flex-grow-1 rounded-3 fw-medium shadow-sm-hover" 
+                                    @click="confirmLunchbox(lb.id)">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            
+                            <button class="btn btn-outline-danger rounded-3 px-3" @click="deleteLunchbox(lb.id)">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>
@@ -290,13 +285,32 @@ onMounted(() => { loadLunchboxes(); });
 </template>
 
 <style scoped>
-.card-shadow {
-    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+.bg-light-subtle { background-color: #f8f9fa; }
+.bg-soft-green { background-color: #e8f5e9; }
+
+.card-hover {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 .card-hover:hover {
     transform: translateY(-5px);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.1) !important;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important;
 }
-/* Asegura que los estilos del modal sean correctos */
-:deep(.swal2-html-container) .form-label { text-align: left !important; width: 100% !important; margin-bottom: .25rem; }
+
+/* Animación suave en la imagen */
+.card-hover:hover .transition-scale {
+    transform: scale(1.05);
+}
+.transition-scale {
+    transition: transform 0.5s ease;
+}
+
+.bg-gradient-overlay {
+    background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%);
+}
+.shadow-text { text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+
+.shadow-sm-hover:hover { box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3) !important; }
+.border-dashed { border-style: dashed !important; }
+
+.object-fit-cover { object-fit: cover; }
 </style>
