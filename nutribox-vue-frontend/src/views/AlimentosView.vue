@@ -6,11 +6,18 @@ import { isAdmin } from '@/utils/user';
 
 const foods = ref([]);
 const isLoading = ref(true);
+const searchTerm = ref(''); // <-- VARIABLE BUSCADOR
 
 const isUserAdmin = computed(() => isAdmin()); 
 
+// --- FILTRO COMPUTADO ---
+const filteredFoods = computed(() => {
+    if (!searchTerm.value) return foods.value;
+    return foods.value.filter(f => f.nombre.toLowerCase().includes(searchTerm.value.toLowerCase()));
+});
+
 function formatCurrency(value) {
-    return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(value);
+    return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(value);
 }
 
 async function loadFoods() {
@@ -21,99 +28,63 @@ async function loadFoods() {
         isLoading.value = false;
     } catch (error) {
         isLoading.value = false;
-        Swal.fire('Error', error.message || 'No se pudieron cargar los alimentos', 'error');
+        Swal.fire('Error', error.message, 'error');
     }
 }
 
-onMounted(() => {
-    loadFoods();
-});
+onMounted(() => { loadFoods(); });
 
 function viewFoodDetail(food) {
-    if (!food) return;
-
-    // ### MODIFICADO: Añadir imagen al modal ###
-    const swalHtml = `
-        <div class="text-center">
-            <img src="${food.imagen_url || 'https://via.placeholder.com/150'}" alt="${food.nombre}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">
-        </div>
-        <div class="text-start p-3">
-            <p class="mb-2"><strong>Calorías:</strong> ${food.kcal.toFixed(1)} kcal</p>
-            <p class="mb-2"><strong>Proteínas:</strong> ${food.proteinas.toFixed(1)} g</p>
-            <p class="mb-2"><strong>Carbohidratos:</strong> ${food.carbos.toFixed(1)} g</p>
-            <hr>
-            <p class="mb-0"><strong>Costo por Unidad:</strong> ${formatCurrency(food.costo)}</p>
-        </div>
-    `;
-
     Swal.fire({
         title: food.nombre,
-        html: swalHtml,
+        html: `<div class="text-center mb-3"><img src="${food.imagen_url || 'https://via.placeholder.com/150'}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px;"></div><div class="text-start"><p><strong>Kcal:</strong> ${food.kcal}</p><p><strong>Proteínas:</strong> ${food.proteinas}g</p><p><strong>Costo:</strong> ${formatCurrency(food.costo)}</p></div>`,
         confirmButtonColor: "#4CAF50"
     });
 }
 
-const handleFoodAction = (action) => {
-    Swal.fire('Funcion de Administrador', 'El CRUD de alimentos (' + action + ') debe implementarse en la vista AdminView.vue para el rol ' + (isUserAdmin.value ? 'Admin' : 'Usuario') + '.', 'info');
-}
+const handleFoodAction = (action) => { Swal.fire('Info', `Gestión desde Panel Admin (${action})`, 'info'); }
 </script>
 
 <template>
     <main class="flex-grow-1 p-4 bg-light">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h1 class="h3">Catalogo de Alimentos</h1>
-                <p class="text-muted">Consulta la informacion nutricional y el costo unitario de cada alimento.</p>
-            </div>
-            <button v-if="isUserAdmin" class="btn btn-primary-nb" @click="handleFoodAction('Agregar')">
-                <i class="fas fa-plus me-1"></i> Agregar Alimento (Admin)
-            </button>
+            <div><h1 class="h3">Catálogo de Alimentos</h1><p class="text-muted">Consulta información nutricional y costos.</p></div>
+            <button v-if="isUserAdmin" class="btn btn-primary-nb" @click="handleFoodAction('Agregar')"><i class="fas fa-plus me-1"></i> Agregar (Admin)</button>
         </div>
 
-        <div class="card p-4 card-shadow">
-            <div v-if="isLoading" class="text-center p-5">
-                <i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i>
-                <p class="mt-2 text-muted">Cargando catalogo...</p>
+        <div class="card p-3 mb-4 card-shadow border-0">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                <input type="text" class="form-control border-start-0 ps-0" placeholder="Buscar alimento (ej: Manzana)..." v-model="searchTerm">
             </div>
+        </div>
+
+        <div class="card p-4 card-shadow border-0">
+            <div v-if="isLoading" class="text-center p-5"><i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i></div>
             
             <div v-else class="table-responsive">
                 <table class="table table-hover align-middle">
-                    <thead>
+                    <thead class="table-light">
                         <tr>
                             <th style="width: 80px;">Imagen</th>
                             <th>Nombre</th>
-                            <th>Calorias (kcal)</th>
-                            <th>Proteinas (g)</th>
-                            <th>Carbohidratos (g)</th>
-                            <th>Costo Unitario</th>
+                            <th>Kcal</th>
+                            <th>Prot (g)</th>
+                            <th>Carb (g)</th>
+                            <th>Costo</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="foodsTableBody">
-                        <tr v-for="food in foods" :key="food.id">
-                            <td>
-                                <img :src="food.imagen_url || 'https://via.placeholder.com/50'" 
-                                     :alt="food.nombre" 
-                                     style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">
-                            </td>
+                        <tr v-for="food in filteredFoods" :key="food.id">
+                            <td><img :src="food.imagen_url || 'https://via.placeholder.com/50'" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
                             <td>{{ food.nombre }} <span v-if="isUserAdmin && !food.activo" class="badge bg-danger">INACTIVO</span></td>
-                            <td>{{ food.kcal }} kcal</td>
-                            <td>{{ food.proteinas }} g</td>
-                            <td>{{ food.carbos }} g</td>
-                            <td>{{ formatCurrency(food.costo) }}</td>
+                            <td>{{ food.kcal }}</td><td>{{ food.proteinas }}</td><td>{{ food.carbos }}</td><td>{{ formatCurrency(food.costo) }}</td>
                             <td>
-                                <button class="btn btn-sm btn-outline-info me-1" @click="viewFoodDetail(food)" title="Ver Detalle">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <span v-if="isUserAdmin">
-                                    <button class="btn btn-sm btn-outline-warning me-1" @click="handleFoodAction('Editar')"><i class="fas fa-edit"></i></button>
-                                    <button class="btn btn-sm btn-outline-danger" @click="handleFoodAction('Eliminar')"><i class="fas fa-trash"></i></button>
-                                </span>
+                                <button class="btn btn-sm btn-outline-info" @click="viewFoodDetail(food)"><i class="fas fa-eye"></i></button>
                             </td>
                         </tr>
-                        <tr v-if="foods.length === 0">
-                             <td colspan="7" class="text-center text-muted">No hay alimentos activos en el catalogo.</td>
-                        </tr>
+                        <tr v-if="filteredFoods.length === 0"><td colspan="7" class="text-center text-muted p-4">No se encontraron alimentos.</td></tr>
                     </tbody>
                 </table>
             </div>

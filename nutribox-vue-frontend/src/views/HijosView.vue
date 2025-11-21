@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, onMounted, computed } from 'vue';
 import Swal from 'sweetalert2';
 import apiService from '@/services/api.service';
@@ -9,6 +9,14 @@ import authService from '@/services/auth.service';
 const hijos = ref([]);
 const userData = ref(null);
 const isLoading = ref(true);
+const searchTerm = ref(''); // <-- VARIABLE DEL BUSCADOR
+
+// --- FILTRO COMPUTADO ---
+const filteredHijos = computed(() => {
+    if (!searchTerm.value) return hijos.value;
+    const lowerTerm = searchTerm.value.toLowerCase();
+    return hijos.value.filter(h => h.nombre.toLowerCase().includes(lowerTerm));
+});
 
 const fetchHijos = async () => {
   isLoading.value = true;
@@ -20,11 +28,9 @@ const fetchHijos = async () => {
   
   try {
     const childrenList = await apiService.get('/children?usuario_id=' + userData.value.id);
-    
     const childrenDetailsPromises = childrenList.map(hijo => 
       apiService.get('/children/' + hijo.id + '/detail')
     );
-    
     const detailedChildren = await Promise.all(childrenDetailsPromises);
     
     hijos.value = detailedChildren.map(detail => ({
@@ -52,139 +58,76 @@ const showAddChildModal = async () => {
         cancelButtonColor: "#DC3545",
         confirmButtonText: "Agregar",
         cancelButtonText: "Cancelar",
-        inputValidator: (value) => {
-            if (!value) {
-                return "Debes ingresar un nombre";
-            }
-        }
+        inputValidator: (value) => { if (!value) return "Debes ingresar un nombre"; }
     });
     
     if (nombre) {
         try {
             Swal.showLoading();
-            await apiService.post('/children', {
-                nombre,
-                usuario_id: userData.value.id
-            });
+            await apiService.post('/children', { nombre, usuario_id: userData.value.id });
             Swal.close();
-            Swal.fire('Exito', 'Hijo agregado correctamente', 'success');
+            Swal.fire('Exito', 'Hijo agregado', 'success');
             await fetchHijos(); 
         } catch (error) {
             Swal.close();
-            Swal.fire('Error', error.message || 'Error al agregar hijo', 'error');
+            Swal.fire('Error', error.message, 'error');
         }
     }
 };
 
 const deleteHijo = async (id) => {
-    const result = await Swal.fire({
-        title: "Eliminar hijo",
-        text: "Esta accion eliminara al hijo y todas sus loncheras asociadas.",
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#4CAF50',
-        cancelButtonColor: '#F44336',
-        confirmButtonText: 'Si, eliminar',
-        cancelButtonText: 'Cancelar'
-    });
-    
-    if (result.isConfirmed) {
-        try {
-            Swal.showLoading();
-            await apiService.delete('/children/' + id);
-            Swal.close();
-            Swal.fire('Exito', 'Hijo eliminado correctamente', 'success');
-            await fetchHijos(); 
-        } catch (error) {
-            Swal.close();
-            Swal.fire('Error', error.message || 'Error al eliminar hijo', 'error');
-        }
+    if ((await Swal.fire({ title: "Eliminar hijo", text: "Se eliminará al hijo y sus loncheras.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' })).isConfirmed) {
+        try { await apiService.delete('/children/' + id); Swal.fire('Exito', 'Eliminado', 'success'); await fetchHijos(); }
+        catch (error) { Swal.fire('Error', error.message, 'error'); }
     }
 };
 
 const viewHijoDetail = async (id) => {
     const hijo = hijos.value.find(h => h.id === id);
     if (!hijo) return;
-    
     try {
         Swal.showLoading();
         const detail = await apiService.get('/children/' + id + '/detail');
         Swal.close();
-        
-        const restriccionesList = detail.restricciones.length > 0
-            ? detail.restricciones.map(r => 
-                '<li class="list-group-item d-flex justify-content-between align-items-start py-1 px-0">' + r.tipo.toUpperCase() + ': ' + (r.alimento_nombre || r.texto) + '</li>'
-              ).join("")
-            : '<li class="list-group-item text-muted px-0">Sin restricciones registradas.</li>';
-        
-        const swalHtml = 
-                '<div class="text-start">' +
-                    '<h5 class="mt-3">Restricciones (' + detail.restricciones.length + '): ' +
-                        '<a href="/restricciones?hijoId=' + detail.id + '" class="small badge bg-primary-nb text-white text-decoration-none">Gestionar Restricciones</a>' +
-                    '</h5>' +
-                    '<ul class="list-group list-group-flush border-top border-bottom">' + restriccionesList + '</ul>' +
-                    
-                    '<h5 class="mt-4">Estadisticas:</h5>' +
-                    '<ul class="list-unstyled mb-0">' +
-                        '<li><strong>Total de Loncheras:</strong> ' + detail.estadisticas.total_loncheras + '</li>' +
-                        '<li><strong>Promedio de Calorias:</strong> <span class="badge bg-success">' + detail.estadisticas.promedio_calorias + ' kcal</span></li>' +
-                    '</ul>' +
-                '</div>';
-        
+        const restriccionesList = detail.restricciones.length > 0 ? detail.restricciones.map(r => '<li class="list-group-item py-1">' + r.tipo.toUpperCase() + ': ' + (r.alimento_nombre || r.texto) + '</li>').join("") : '<li class="list-group-item text-muted">Sin restricciones.</li>';
         Swal.fire({
             title: detail.nombre,
-            html: swalHtml,
-            width: 600,
+            html: `<div class="text-start"><h5 class="mt-3">Restricciones</h5><ul class="list-group list-group-flush mb-3">${restriccionesList}</ul><a href="/restricciones?hijoId=${detail.id}" class="btn btn-sm btn-outline-primary w-100">Gestionar</a></div>`,
             confirmButtonColor: "#4CAF50"
         });
-    } catch (error) {
-        Swal.close();
-        Swal.fire('Error', error.message || 'No se pudo cargar el detalle.', 'error');
-    }
+    } catch (error) { Swal.close(); }
 };
 
-onMounted(() => {
-  fetchHijos();
-});
+onMounted(() => { fetchHijos(); });
 </script>
 
 <template>
   <main class="flex-grow-1 p-4 bg-light">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h3">Mis Hijos</h1>
-            <p class="text-muted">Gestiona la informacion de tus hijos</p>
-        </div>
-        <button class="btn btn-primary-nb" @click="showAddChildModal">
-            <i class="fas fa-plus me-1"></i> Agregar Hijo
-        </button>
+        <div><h1 class="h3">Mis Hijos</h1><p class="text-muted">Gestiona la información de tus hijos</p></div>
+        <button class="btn btn-primary-nb" @click="showAddChildModal"><i class="fas fa-plus me-1"></i> Agregar Hijo</button>
     </div>
 
-    <div v-if="isLoading" class="text-center p-5">
-      <i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i>
-      <p class="mt-2 text-muted">Cargando hijos...</p>
+    <div class="card p-3 mb-4 card-shadow border-0">
+        <div class="input-group">
+            <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+            <input type="text" class="form-control border-start-0 ps-0" placeholder="Buscar hijo por nombre..." v-model="searchTerm">
+        </div>
     </div>
 
-    <div v-else-if="hijos.length === 0" class="row g-4">
-      <div class="col-12">
-        <div class="card p-5 text-center card-shadow">
-          <i class="fas fa-child text-primary-nb mb-3" style="font-size: 48px;"></i>
-          <h3 class="h4">No tienes hijos registrados</h3>
-          <p class="text-muted mb-4">Comienza agregando tu primer hijo</p>
-          <button class="btn btn-primary-nb w-auto mx-auto" @click="showAddChildModal">
-            <i class="fas fa-plus me-1"></i> Agregar Hijo
-          </button>
+    <div v-if="isLoading" class="text-center p-5"><i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i></div>
+
+    <div v-else-if="filteredHijos.length === 0" class="text-center p-5 text-muted">
+        <div v-if="searchTerm">No se encontraron hijos con "{{ searchTerm }}"</div>
+        <div v-else>
+            <i class="fas fa-child fa-3x mb-3"></i><p>No tienes hijos registrados.</p>
+            <button class="btn btn-primary-nb" @click="showAddChildModal">Agregar Primero</button>
         </div>
-      </div>
     </div>
 
     <div v-else class="row g-4">
-      <div v-for="hijo in hijos" :key="hijo.id" class="col-lg-4 col-md-6">
-        <ChildCard 
-            :hijo="hijo"
-            @view-detail="viewHijoDetail"
-            @delete-hijo="deleteHijo"
-        />
+      <div v-for="hijo in filteredHijos" :key="hijo.id" class="col-lg-4 col-md-6">
+        <ChildCard :hijo="hijo" @view-detail="viewHijoDetail" @delete-hijo="deleteHijo" />
       </div>
     </div>
   </main>
