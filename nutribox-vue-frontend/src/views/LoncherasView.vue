@@ -4,7 +4,6 @@ import Swal from 'sweetalert2';
 import apiService from '@/services/api.service';
 import { getUserDetail } from '@/utils/user';
 import authService from '@/services/auth.service';
-import LunchboxRow from '@/components/LunchboxRow.vue';
 
 const lunchboxes = ref([]);
 const hijos = ref([]);
@@ -62,6 +61,7 @@ async function loadLunchboxes() {
         const hijoIds = hijos.value.map(h => h.id);
         const allBaseLunchboxes = await apiService.get('/lunchboxes');
 
+        // Filtrar solo las que pertenecen a los hijos del usuario y NO son predeterminadas (menús)
         const userBaseLunchboxes = allBaseLunchboxes.filter(lb => 
             hijoIds.includes(lb.hijo_id) && !lb.es_predeterminada
         );
@@ -95,26 +95,73 @@ async function viewDetail(id) {
     const detail = lunchboxes.value.find(lb => lb.id === id);
     if (!detail) return;
 
-    const itemsList = detail.items.map(item => `<li class="list-group-item d-flex justify-content-between"><span>${item.nombre}</span><span class="badge bg-light text-dark">${item.cantidad}x</span></li>`).join("");
+    const itemsList = detail.items.map(item => 
+        `<li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>${item.nombre}</span>
+            <span class="badge bg-light text-dark border">${item.cantidad}x</span>
+         </li>`
+    ).join("");
     
+    // Estilo del modal similar al de menús
     Swal.fire({
         title: `Lonchera de ${detail.hijo_nombre}`,
-        html: `<div class="text-start"><p><strong>Fecha:</strong> ${formatDate(detail.fecha)}</p><h6>Alimentos:</h6><ul class="list-group mb-3">${itemsList}</ul><p class="text-end fw-bold">Total: ${formatCurrency(detail.total_costo)}</p></div>`,
-        confirmButtonColor: "#4CAF50"
+        html: `
+            <div class="text-center mb-3">
+                <span class="badge ${getBadgeClass(detail.estado)} fs-6">${detail.estado}</span>
+            </div>
+            <div class="text-start">
+                <p class="mb-2"><strong>Fecha:</strong> ${formatDate(detail.fecha)}</p>
+                <hr>
+                <h6 class="mb-2">Alimentos:</h6>
+                <ul class="list-group mb-3">${itemsList}</ul>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <span>Total Calorías: <strong>${detail.total_calorias} kcal</strong></span>
+                    <span class="fs-5 fw-bold text-success">Total: ${formatCurrency(detail.total_costo)}</span>
+                </div>
+            </div>
+        `,
+        confirmButtonColor: "#4CAF50",
+        confirmButtonText: "OK"
     });
 }
 
 async function deleteLunchbox(id) {
-    if ((await Swal.fire({ title: "¿Eliminar?", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' })).isConfirmed) {
-        await apiService.delete('/lunchboxes/' + id);
-        loadLunchboxes();
+    if ((await Swal.fire({ 
+        title: "¿Eliminar Lonchera?", 
+        text: "Esta acción no se puede deshacer.", 
+        icon: 'warning', 
+        showCancelButton: true, 
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar'
+    })).isConfirmed) {
+        try {
+            await apiService.delete('/lunchboxes/' + id);
+            Swal.fire('Eliminada', 'La lonchera ha sido eliminada.', 'success');
+            loadLunchboxes();
+        } catch (error) {
+            Swal.fire('Error', 'No se pudo eliminar la lonchera.', 'error');
+        }
     }
 }
 
 async function confirmLunchbox(id) {
-    if ((await Swal.fire({ title: "¿Confirmar?", text: "Contará para estadísticas.", icon: 'question', showCancelButton: true, confirmButtonColor: '#4CAF50' })).isConfirmed) {
-        await apiService.patch('/lunchboxes/' + id, { estado: "Confirmada" });
-        loadLunchboxes();
+    if ((await Swal.fire({ 
+        title: "¿Confirmar Lonchera?", 
+        text: "Al confirmar, quedará lista para entrega y contará para las estadísticas.", 
+        icon: 'question', 
+        showCancelButton: true, 
+        confirmButtonColor: '#4CAF50',
+        confirmButtonText: 'Sí, confirmar',
+        cancelButtonText: 'Cancelar'
+    })).isConfirmed) {
+        try {
+            await apiService.patch('/lunchboxes/' + id, { estado: "Confirmada" });
+            Swal.fire('Confirmada', 'Lonchera confirmada exitosamente.', 'success');
+            loadLunchboxes();
+        } catch (error) {
+            Swal.fire('Error', 'No se pudo confirmar la lonchera.', 'error');
+        }
     }
 }
 
@@ -149,24 +196,82 @@ onMounted(() => { loadLunchboxes(); });
             </div>
         </div>
 
-        <div class="card p-4 card-shadow border-0">
-            <div v-if="isLoading" class="text-center p-5"><i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i><p class="mt-2">Cargando...</p></div>
+        <div v-if="isLoading" class="text-center p-5">
+            <i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i>
+            <p class="mt-2">Cargando loncheras...</p>
+        </div>
 
-            <div v-else-if="filteredLunchboxes.length === 0" class="text-center p-5 text-muted">
-                 <i class="fas fa-box-open fa-3x mb-3 opacity-50"></i>
-                 <p>No se encontraron loncheras con estos filtros.</p>
-            </div>
+        <div v-else-if="filteredLunchboxes.length === 0" class="text-center p-5 text-muted card card-shadow border-0">
+             <i class="fas fa-box-open fa-3x mb-3 opacity-50"></i>
+             <p>No se encontraron loncheras con estos filtros.</p>
+             <router-link to="/crear-lonchera" class="btn btn-primary-nb mt-2">Crear Nueva</router-link>
+        </div>
 
-            <div v-else class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead class="table-light">
-                        <tr><th>Fecha</th><th>Hijo</th><th>Estado</th><th>Items</th><th>Calorías</th><th>Costo</th><th>Acciones</th></tr>
-                    </thead>
-                    <tbody>
-                        <LunchboxRow v-for="lb in filteredLunchboxes" :key="lb.id" :lunchbox="lb" :formatCurrency="formatCurrency" :formatDate="formatDate" @view-detail="viewDetail" @delete-lunchbox="deleteLunchbox" @confirm-lunchbox="confirmLunchbox" />
-                    </tbody>
-                </table>
+        <div v-else class="row g-4">
+            <div v-for="lb in filteredLunchboxes" :key="lb.id" class="col-md-4">
+                <div class="card h-100 card-shadow border-0">
+                    <div class="position-relative text-center bg-light rounded-top" style="height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                        <i class="fas fa-utensils text-muted opacity-25" style="font-size: 4rem;"></i>
+                        
+                        <div class="position-absolute top-0 end-0 m-2">
+                            <span :class="['badge', getBadgeClass(lb.estado), 'shadow-sm']">{{ lb.estado }}</span>
+                        </div>
+                    </div>
+
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title fw-bold mb-1">{{ lb.hijo_nombre }}</h5>
+                        <p class="text-muted small mb-3"><i class="far fa-calendar-alt me-1"></i> {{ formatDate(lb.fecha) }}</p>
+                        
+                        <div class="mb-3">
+                            <p class="card-text mb-1 small text-muted">
+                                <i class="fas fa-layer-group me-1"></i> {{ lb.items_count }} alimentos
+                            </p>
+                            <p class="card-text mb-1 small text-muted">
+                                <i class="fas fa-fire me-1"></i> {{ lb.total_calorias }} kcal
+                            </p>
+                        </div>
+
+                        <div class="mt-auto">
+                            <h5 class="fw-bold text-success mb-3">{{ formatCurrency(lb.total_costo) }}</h5>
+                            
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-outline-primary btn-sm" @click="viewDetail(lb.id)">
+                                    <i class="fas fa-eye me-1"></i> Ver Detalle
+                                </button>
+                                
+                                <div class="d-flex gap-2">
+                                    <button 
+                                        v-if="lb.estado === 'Borrador'"
+                                        class="btn btn-success btn-sm flex-grow-1" 
+                                        @click="confirmLunchbox(lb.id)"
+                                        title="Confirmar Lonchera"
+                                    >
+                                        <i class="fas fa-check me-1"></i> Confirmar
+                                    </button>
+                                    
+                                    <button 
+                                        class="btn btn-outline-danger btn-sm" 
+                                        :class="{ 'flex-grow-1': lb.estado !== 'Borrador' }"
+                                        @click="deleteLunchbox(lb.id)"
+                                        title="Eliminar"
+                                    >
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </main>
 </template>
+
+<style scoped>
+.card-shadow {
+    transition: transform 0.2s;
+}
+.card-shadow:hover {
+    transform: translateY(-5px);
+}
+</style>
