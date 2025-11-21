@@ -7,9 +7,6 @@ from app.db.models.lunchbox import Lonchera, LoncheraAlimento
 from app.db.models.restriction import Restriccion
 from app.db.models.alimento import Alimento
 
-# ... (Funciones anteriores: get_user_detail, get_child_detail, get_lunchbox_detail_full se mantienen iguales) ...
-# Para asegurar que el archivo esté completo, incluyo todo el contenido necesario.
-
 def get_user_detail(db: Session, user_id: int) -> dict | None:
     user = db.get(Usuario, user_id)
     if not user: return None
@@ -79,29 +76,61 @@ def get_lunchbox_detail_full(db: Session, lunchbox_id: int) -> dict | None:
     lonchera = db.get(Lonchera, lunchbox_id)
     if not lonchera: return None
     hijo = db.get(Hijo, lonchera.hijo_id)
-    items = db.execute(select(LoncheraAlimento.alimento_id, Alimento.nombre, LoncheraAlimento.cantidad, Alimento.kcal, Alimento.proteinas, Alimento.carbos, Alimento.costo).join(Alimento, Alimento.id == LoncheraAlimento.alimento_id).where(LoncheraAlimento.lonchera_id == lunchbox_id)).all()
-    items_data = [{"alimento_id": i[0], "nombre": i[1], "cantidad": i[2], "kcal": i[3], "proteinas": i[4], "carbos": i[5], "costo": i[6]} for i in items]
+    
+    # --- QUERY ACTUALIZADA CON IMAGEN_URL ---
+    items = db.execute(select(
+        LoncheraAlimento.alimento_id, 
+        Alimento.nombre, 
+        LoncheraAlimento.cantidad, 
+        Alimento.kcal, 
+        Alimento.proteinas, 
+        Alimento.carbos, 
+        Alimento.costo,
+        Alimento.imagen_url # <--- NUEVO CAMPO
+    ).join(Alimento, Alimento.id == LoncheraAlimento.alimento_id).where(LoncheraAlimento.lonchera_id == lunchbox_id)).all()
+    
+    items_data = [{
+        "alimento_id": i[0], 
+        "nombre": i[1], 
+        "cantidad": i[2], 
+        "kcal": i[3], 
+        "proteinas": i[4], 
+        "carbos": i[5], 
+        "costo": i[6],
+        "imagen_url": i[7] # <--- ASIGNACIÓN
+    } for i in items]
+    
     total_cal = sum(i[3] * i[2] for i in items)
     total_prot = sum(i[4] * i[2] for i in items)
     total_carb = sum(i[5] * i[2] for i in items)
     total_cost = sum(i[6] * i[2] for i in items)
+    
     direccion_data = None
     if lonchera.direccion_id:
         d = db.get(Direccion, lonchera.direccion_id)
         if d: direccion_data = {"id": d.id, "etiqueta": d.etiqueta, "direccion": d.direccion, "ciudad": d.ciudad}
+    
     alertas = []
     if total_cal > 500: alertas.append("⚠️ Esta lonchera supera las 500 calorías recomendadas")
     if total_prot < 5: alertas.append("⚠️ Bajo contenido proteico (menos de 5g)")
+    
     rest_count = db.scalar(select(func.count()).select_from(Restriccion).where(Restriccion.hijo_id == lonchera.hijo_id))
-    return {"id": lonchera.id, "hijo": {"id": hijo.id, "nombre": hijo.nombre, "restricciones_count": rest_count or 0, "loncheras_activas": 0}, "fecha": lonchera.fecha, "estado": lonchera.estado, "items": items_data, "direccion": direccion_data, "nutricion_total": {"calorias": round(total_cal, 2), "proteinas": round(total_prot, 2), "carbohidratos": round(total_carb, 2), "costo_total": round(total_cost, 2)}, "alertas": alertas}
+    
+    return {
+        "id": lonchera.id, 
+        "hijo": {"id": hijo.id, "nombre": hijo.nombre, "restricciones_count": rest_count or 0, "loncheras_activas": 0}, 
+        "fecha": lonchera.fecha, 
+        "estado": lonchera.estado, 
+        "items": items_data, 
+        "direccion": direccion_data, 
+        "nutricion_total": {"calorias": round(total_cal, 2), "proteinas": round(total_prot, 2), "carbohidratos": round(total_carb, 2), "costo_total": round(total_cost, 2)}, 
+        "alertas": alertas
+    }
 
-# --- CORRECCIÓN AQUÍ ---
 def get_advanced_statistics(db: Session, hijo_id: int) -> dict:
     hijo = db.get(Hijo, hijo_id)
     if not hijo: raise ValueError("Hijo no encontrado")
             
-    # Filtro de fecha (últimos 30 días)
-    # IMPORTANTE: Asegúrate de tener loncheras confirmadas en este rango.
     fecha_limite = datetime.utcnow().date() - timedelta(days=30)
 
     stmt = (
@@ -112,9 +141,9 @@ def get_advanced_statistics(db: Session, hijo_id: int) -> dict:
             func.sum(Alimento.carbos * LoncheraAlimento.cantidad).label('total_carbos'),
             func.sum(Alimento.costo * LoncheraAlimento.cantidad).label('total_costo')
         )
-        .select_from(Lonchera) # Empezamos desde Lonchera
-        .join(LoncheraAlimento, Lonchera.id == LoncheraAlimento.lonchera_id) # Unimos Items
-        .join(Alimento, Alimento.id == LoncheraAlimento.alimento_id)         # Unimos Alimentos
+        .select_from(Lonchera)
+        .join(LoncheraAlimento, Lonchera.id == LoncheraAlimento.lonchera_id)
+        .join(Alimento, Alimento.id == LoncheraAlimento.alimento_id)
         .where(
             Lonchera.hijo_id == hijo_id,
             Lonchera.estado.in_(['Confirmada', 'Archivada']),

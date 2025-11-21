@@ -69,13 +69,20 @@ async function loadLunchboxes() {
         const detailedLunchboxesPromises = userBaseLunchboxes.map(lb => apiService.get('/lunchboxes/' + lb.id + '/detail'));
         const detailedLunchboxes = await Promise.all(detailedLunchboxesPromises);
 
-        lunchboxes.value = detailedLunchboxes.map(detail => ({
-            ...detail,
-            hijo_nombre: getHijoName(detail.hijo.id),
-            items_count: detail.items.length,
-            total_calorias: detail.nutricion_total.calorias.toFixed(0),
-            total_costo: detail.nutricion_total.costo_total
-        }));
+        lunchboxes.value = detailedLunchboxes.map(detail => {
+            // Lógica para encontrar la imagen principal (la primera que tenga URL)
+            const mainImageItem = detail.items.find(item => item.imagen_url);
+            const mainImageUrl = mainImageItem ? mainImageItem.imagen_url : null;
+
+            return {
+                ...detail,
+                hijo_nombre: getHijoName(detail.hijo.id),
+                items_count: detail.items.length,
+                total_calorias: detail.nutricion_total.calorias.toFixed(0),
+                total_costo: detail.nutricion_total.costo_total,
+                cover_image: mainImageUrl // Guardamos la imagen encontrada
+            };
+        });
         
         lunchboxes.value.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
         isLoading.value = false;
@@ -85,7 +92,6 @@ async function loadLunchboxes() {
     }
 }
 
-// --- MODAL ESTILO MENÚS PREDETERMINADOS ---
 async function viewDetail(id) {
     const detail = lunchboxes.value.find(lb => lb.id === id);
     if (!detail) return;
@@ -97,12 +103,14 @@ async function viewDetail(id) {
          </li>`
     ).join("");
     
-    // Estructura HTML idéntica a MenusView
+    // Usamos la imagen de portada o un placeholder en el modal
+    const modalImage = detail.cover_image || 'https://via.placeholder.com/150?text=Lonchera';
+
     Swal.fire({
         title: `Detalle: Lonchera de ${detail.hijo_nombre}`,
         html: `
             <div class="text-center">
-                <img src="https://via.placeholder.com/150?text=Lonchera" alt="Lonchera" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">
+                <img src="${modalImage}" alt="Lonchera" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">
             </div>
             <div class="text-start mt-3">
                 <p class="text-muted">
@@ -222,7 +230,11 @@ onMounted(() => { loadLunchboxes(); });
             <div v-for="lb in filteredLunchboxes" :key="lb.id" class="col-md-4">
                 <div class="card h-100 card-shadow border-0">
                     <div class="position-relative text-center bg-light rounded-top" style="height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
-                        <i class="fas fa-utensils text-muted opacity-25" style="font-size: 4rem;"></i>
+                        
+                        <img v-if="lb.cover_image" :src="lb.cover_image" alt="Alimento" style="width: 100%; height: 100%; object-fit: cover;">
+                        
+                        <i v-else class="fas fa-utensils text-muted opacity-25" style="font-size: 4rem;"></i>
+                        
                         <div class="position-absolute top-0 end-0 m-2">
                             <span :class="['badge', getBadgeClass(lb.estado), 'shadow-sm']">{{ lb.estado }}</span>
                         </div>

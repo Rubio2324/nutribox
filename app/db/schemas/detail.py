@@ -23,7 +23,6 @@ class DireccionMini(BaseModel):
     direccion: str
     ciudad: str
 
-# --- MODIFICADO: Añadidos campos de promedios ---
 class ResumenUsuario(BaseModel):
     total_hijos: int
     total_direcciones: int
@@ -86,6 +85,7 @@ class ItemNutricional(BaseModel):
     proteinas: float
     carbos: float
     costo: float
+    imagen_url: str | None = None # <--- CAMPO NUEVO AGREGADO
 
 class LunchboxDetailFull(BaseModel):
     id: int

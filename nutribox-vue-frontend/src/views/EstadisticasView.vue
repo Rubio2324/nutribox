@@ -4,6 +4,9 @@ import { hasRequiredMembership, getUserDetail } from '@/utils/user';
 import apiService from '@/services/api.service';
 import Swal from 'sweetalert2';
 import authService from '@/services/auth.service';
+import { useRouter } from 'vue-router'; // Importar router
+
+const router = useRouter(); // Instancia del router
 
 const canViewAdvanced = hasRequiredMembership('Premium');
 const canViewBasic = hasRequiredMembership('Estandar');
@@ -21,6 +24,11 @@ let chartInstances = [];
 function formatCurrency(value) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(value);
 }
+
+// Función para redirigir al inicio
+const goToHome = () => {
+    router.push('/');
+};
 
 async function loadHijos() {
   isLoadingData.value = true;
@@ -53,7 +61,7 @@ async function fetchAndRenderStats() {
     
     setTimeout(() => {
         renderCharts(stats);
-    }, 200); // Pequeño delay para asegurar renderizado del DOM
+    }, 200);
 
     isLoading.value = false;
   } catch (error) {
@@ -69,9 +77,9 @@ async function loadBasicStats() {
         const freshDetail = await apiService.get('/users/' + user.id + '/detail');
         if (freshDetail.resumen) {
             basicStats.value = {
-                avg_kcal: freshDetail.resumen.avg_kcal,
-                avg_proteinas: freshDetail.resumen.avg_proteinas,
-                avg_carbos: freshDetail.resumen.avg_carbos
+                avg_kcal: freshDetail.resumen.avg_kcal || 0,
+                avg_proteinas: freshDetail.resumen.avg_proteinas || 0,
+                avg_carbos: freshDetail.resumen.avg_carbos || 0
             };
         }
     } catch (e) {}
@@ -90,12 +98,11 @@ const renderCharts = (stats) => {
     chartInstances.forEach(chart => chart.destroy());
     chartInstances = [];
 
-    const dates = stats.consumo_diario.map(d => d.fecha.slice(5)); // MM-DD
+    const dates = stats.consumo_diario.map(d => d.fecha.slice(5));
 
-    // Configuración común para que se adapten al contenedor
     const commonOptions = {
         responsive: true,
-        maintainAspectRatio: false, // CLAVE PARA QUE NO SE SALGAN
+        maintainAspectRatio: false,
         plugins: {
             legend: {
                 position: 'bottom',
@@ -104,7 +111,6 @@ const renderCharts = (stats) => {
         }
     };
 
-    // 1. TENDENCIA (Linea Suave)
     const ctxCal = document.getElementById('chartCalories')?.getContext('2d');
     if (ctxCal) {
         chartInstances.push(new Chart(ctxCal, {
@@ -114,7 +120,7 @@ const renderCharts = (stats) => {
                 datasets: [{
                     label: 'Calorías (kcal)',
                     data: stats.consumo_diario.map(d => d.calorias),
-                    borderColor: '#4CAF50', // Verde NutriBox
+                    borderColor: '#4CAF50',
                     backgroundColor: (context) => {
                         const ctx = context.chart.ctx;
                         const gradient = ctx.createLinearGradient(0, 0, 0, 300);
@@ -127,7 +133,7 @@ const renderCharts = (stats) => {
                     pointBackgroundColor: '#ffffff',
                     pointBorderColor: '#4CAF50',
                     pointBorderWidth: 2,
-                    tension: 0.4, // Curva suave
+                    tension: 0.4,
                     fill: true
                 }]
             },
@@ -141,7 +147,6 @@ const renderCharts = (stats) => {
         }));
     }
 
-    // 2. MACROS (Dona Moderna)
     const ctxMacro = document.getElementById('chartMacros')?.getContext('2d');
     if (ctxMacro) {
         chartInstances.push(new Chart(ctxMacro, {
@@ -157,7 +162,7 @@ const renderCharts = (stats) => {
             },
             options: {
                 ...commonOptions,
-                cutout: '75%', // Dona más fina
+                cutout: '75%',
                 plugins: {
                     legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } }
                 }
@@ -165,7 +170,6 @@ const renderCharts = (stats) => {
         }));
     }
 
-    // 3. COSTOS (Barras Redondeadas)
     const ctxCost = document.getElementById('chartCost')?.getContext('2d');
     if (ctxCost) {
         chartInstances.push(new Chart(ctxCost, {
@@ -176,7 +180,7 @@ const renderCharts = (stats) => {
                     label: 'Gasto Diario ($)',
                     data: stats.consumo_diario.map(d => d.costo),
                     backgroundColor: '#FFC107',
-                    borderRadius: 6, // Bordes redondeados
+                    borderRadius: 6,
                     barThickness: 'flex',
                     maxBarThickness: 40
                 }]
@@ -194,7 +198,8 @@ const renderCharts = (stats) => {
 </script>
 
 <template>
-    <main class="flex-grow-1 bg-light"> <div class="dashboard-header mb-4">
+    <main class="flex-grow-1 bg-light"> 
+        <div class="dashboard-header mb-4">
             <h1 class="h3">Estadísticas y Reportes</h1>
             <p class="text-muted">Monitorea la nutrición y el presupuesto.</p>
         </div>
@@ -216,7 +221,6 @@ const renderCharts = (stats) => {
             </div>
             
             <div v-else-if="selectedHijoId && statsData" class="row g-4">
-                
                 <div class="col-lg-8" style="min-width: 0;"> 
                     <div class="card border-0 card-shadow h-100">
                         <div class="card-header bg-white border-bottom-0 pt-4 ps-4">
@@ -293,7 +297,6 @@ const renderCharts = (stats) => {
                         </div>
                     </div>
                 </div>
-
             </div>
 
             <div v-else class="text-center p-5 text-muted">
@@ -306,11 +309,36 @@ const renderCharts = (stats) => {
         </div>
         
         <div v-else-if="canViewBasic" class="card p-5 text-center card-shadow border-0">
-            <h3 class="fw-bold text-primary-nb">Estadísticas Básicas</h3>
-            <p class="lead">Promedio Global Estimado: <strong>{{ basicStats.avg_kcal }} kcal</strong></p>
+            <h3 class="fw-bold text-primary-nb mb-4">Estadísticas Básicas</h3>
+            <p class="text-muted mb-4">Promedios globales basados en tus loncheras confirmadas:</p>
+            
+            <div class="row justify-content-center g-4 mb-5">
+                <div class="col-md-3">
+                    <div class="p-3 border rounded bg-light">
+                        <h5 class="text-muted small text-uppercase">Calorías</h5>
+                        <strong class="h2 text-success">{{ basicStats.avg_kcal }}</strong>
+                        <span class="d-block text-muted small">kcal / lonchera</span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 border rounded bg-light">
+                        <h5 class="text-muted small text-uppercase">Proteínas</h5>
+                        <strong class="h2 text-primary">{{ basicStats.avg_proteinas }}</strong>
+                        <span class="d-block text-muted small">g / lonchera</span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 border rounded bg-light">
+                        <h5 class="text-muted small text-uppercase">Carbohidratos</h5>
+                        <strong class="h2 text-warning">{{ basicStats.avg_carbos }}</strong>
+                        <span class="d-block text-muted small">g / lonchera</span>
+                    </div>
+                </div>
+            </div>
+
             <hr class="my-4 w-50 mx-auto">
-            <p class="text-muted mb-4">¿Quieres ver gráficos detallados, historial y tendencias?</p>
-            <button class="btn btn-warning btn-lg shadow-sm">Mejorar a Premium</button>
+            <p class="text-muted mb-4">¿Quieres ver gráficos detallados, historial por hijo y tendencias?</p>
+            <button class="btn btn-warning btn-lg shadow-sm" @click="goToHome">Función Premium</button>
         </div>
         
         <div v-else class="card p-5 text-center text-danger card-shadow border-0">
@@ -322,7 +350,6 @@ const renderCharts = (stats) => {
 </template>
 
 <style scoped>
-/* Efecto "Glass" sutil en las tarjetas de gráficos */
 .card-shadow {
     box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.05) !important;
     border-radius: 12px;

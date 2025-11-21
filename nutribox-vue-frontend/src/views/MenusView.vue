@@ -50,7 +50,6 @@ async function showMenuDetail(menu) {
     const nutricion = menu.nutricion_total || {};
     const costo = menu.costo_total || 0;
 
-    // ### MODIFICADO: Añadir imagen al modal ###
     const swalHtml =
         '<div class="text-center">' +
             `<img src="${menu.imagen_url || 'https://via.placeholder.com/150'}" alt="${menu.nombre}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">` +
@@ -134,13 +133,13 @@ async function addMenuToProfile(menuDetail) {
      if (userDirecciones.length > 0) {
         const direccionOptions = userDirecciones.map(d => `<option value="${d.id}">${d.etiqueta} - ${d.direccion}</option>`).join("");
         direccionSelectHtml = 
-            '<label for="swal-direccion-select" class="form-label text-start w-100 mt-3">3. ¿Dónde entregar? (Opcional)</label>' +
+            '<label for="swal-direccion-select" class="form-label text-start w-100 mt-3">3. ¿Dónde entregar? (Obligatorio)</label>' +
             '<select id="swal-direccion-select" class="form-select">' +
-            '<option value="">Sin dirección (Asignar después)</option>' +
+            '<option value="">-- Selecciona una dirección --</option>' +
             direccionOptions +
             '</select>';
      } else {
-         direccionSelectHtml = '<p class="text-muted text-start small mt-3">No tienes direcciones guardadas. Puedes agregar una en "Mis Direcciones".</p>';
+         direccionSelectHtml = '<p class="text-danger text-start small mt-3"><i class="fas fa-exclamation-circle"></i> No tienes direcciones. Debes crear una en "Direcciones" para continuar.</p>';
      }
      
     const { value: swalResult } = await Swal.fire({
@@ -168,11 +167,16 @@ async function addMenuToProfile(menuDetail) {
             if (!selectedHijoId) {
                 Swal.showValidationMessage("Error al seleccionar el hijo."); return false;
             }
+            // --- VALIDACIÓN DE DIRECCIÓN OBLIGATORIA ---
+            if (!selectedDireccionId) {
+                Swal.showValidationMessage("Es obligatorio seleccionar una dirección de entrega."); 
+                return false;
+            }
             
             return {
                 hijoId: selectedHijoId,
                 fecha: selectedFecha,
-                direccionId: selectedDireccionId ? parseInt(selectedDireccionId) : null
+                direccionId: parseInt(selectedDireccionId)
             };
         }
     });
