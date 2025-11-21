@@ -5,7 +5,7 @@ import apiService from '@/services/api.service';
 import { getUserDetail } from '@/utils/user';
 import ChildCard from '@/components/ChildCard.vue';
 import authService from '@/services/auth.service';
-import { useRouter } from 'vue-router'; // <--- ESTA ERA LA LÍNEA QUE FALTABA
+import { useRouter } from 'vue-router';
 
 const router = useRouter(); 
 const hijos = ref([]);
@@ -32,10 +32,12 @@ const fetchHijos = async () => {
     hijos.value = detailedChildren.map(detail => ({
         id: detail.id,
         nombre: detail.nombre,
-        fecha_nacimiento: detail.fecha_nacimiento,
+        fecha_nacimiento: detail.fecha_nacimiento, 
         imagen_url: detail.imagen_url,
         restricciones_count: detail.restricciones.length,
-        loncheras_activas: detail.loncheras_recientes.filter(l => l.estado !== 'Archivada').length
+        loncheras_activas: detail.loncheras_recientes.filter(l => l.estado !== 'Archivada').length,
+        // Pasamos el dato de calorías a la tarjeta
+        promedio_calorias: detail.estadisticas ? detail.estadisticas.promedio_calorias : 0
     }));
     
     isLoading.value = false;
@@ -45,31 +47,38 @@ const fetchHijos = async () => {
   }
 };
 
-// --- MODAL REUTILIZABLE PARA CREAR Y EDITAR ---
 const openChildModal = async (hijoToEdit = null) => {
     const isEdit = !!hijoToEdit;
     const title = isEdit ? "Editar Hijo" : "Agregar Nuevo Hijo";
     const btnText = isEdit ? "Actualizar" : "Guardar";
     
+    const defaultNombre = hijoToEdit ? hijoToEdit.nombre : '';
+    const defaultFecha = hijoToEdit ? (hijoToEdit.fecha_nacimiento || '') : '';
+    const defaultImg = hijoToEdit ? (hijoToEdit.imagen_url || '') : '';
+
     const { value: formValues } = await Swal.fire({
         title: title,
         html: `
-            <input id="swal-nombre" class="form-control mb-3" placeholder="Nombre" value="${hijoToEdit ? hijoToEdit.nombre : ''}">
-            <label class="form-label w-100 text-start small fw-bold text-muted">Fecha de Nacimiento</label>
-            <input id="swal-fecha" type="date" class="form-control mb-3" value="${hijoToEdit ? (hijoToEdit.fecha_nacimiento || '') : ''}">
-            <label class="form-label w-100 text-start small fw-bold text-muted">URL Foto (JPG/PNG)</label>
-            <input id="swal-img" class="form-control mb-3" placeholder="https://ejemplo.com/foto.jpg" value="${hijoToEdit ? (hijoToEdit.imagen_url || '') : ''}">
+            <label class="form-label w-100 text-start fw-bold">Nombre</label>
+            <input id="swal-nombre" class="form-control mb-3" placeholder="Nombre" value="${defaultNombre}">
+            
+            <label class="form-label w-100 text-start fw-bold">Fecha de Nacimiento</label>
+            <input id="swal-fecha" type="date" class="form-control mb-3" value="${defaultFecha}">
+            
+            <label class="form-label w-100 text-start fw-bold">URL Foto (Opcional)</label>
+            <input id="swal-img" class="form-control mb-3" placeholder="https://..." value="${defaultImg}">
         `,
         showCancelButton: true,
         confirmButtonColor: "#4CAF50",
         confirmButtonText: btnText,
+        focusConfirm: false,
         preConfirm: () => {
             const nombre = document.getElementById('swal-nombre').value;
             const fecha = document.getElementById('swal-fecha').value;
             const img = document.getElementById('swal-img').value;
             
             if (!nombre || !fecha) {
-                Swal.showValidationMessage("Nombre y Fecha son obligatorios");
+                Swal.showValidationMessage("Nombre y Fecha son obligatorios para calcular la edad.");
                 return false;
             }
             return { nombre, fecha_nacimiento: fecha, imagen_url: img || null };
@@ -80,10 +89,10 @@ const openChildModal = async (hijoToEdit = null) => {
         try {
             Swal.showLoading();
             if (isEdit) {
-                await apiService.patch('/children/' + hijoToEdit.id, formValues);
+                await apiService.updateChild(hijoToEdit.id, formValues);
                 Swal.fire('Actualizado', 'Datos del hijo actualizados', 'success');
             } else {
-                await apiService.post('/children', { 
+                await apiService.createChild({ 
                     ...formValues,
                     usuario_id: userData.value.id
                 });
@@ -106,7 +115,7 @@ const deleteHijo = async (id) => {
         confirmButtonText: 'Sí, eliminar',
         customClass: { popup: 'rounded-4' }
     })).isConfirmed) {
-        try { await apiService.delete('/children/' + id); Swal.fire('Eliminado', 'El perfil ha sido borrado.', 'success'); await fetchHijos(); }
+        try { await apiService.deleteChild(id); Swal.fire('Eliminado', 'El perfil ha sido borrado.', 'success'); await fetchHijos(); }
         catch (error) { Swal.fire('Error', error.message, 'error'); }
     }
 };

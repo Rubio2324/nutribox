@@ -19,36 +19,55 @@ const canManageRestrictions = hasRequiredMembership('Premium');
 // Calcular edad
 const edad = computed(() => {
     if (!props.hijo.fecha_nacimiento) return 'Edad no definida';
-    const hoy = new Date();
     const nacimiento = new Date(props.hijo.fecha_nacimiento);
+    const hoy = new Date();
     let edadAnios = hoy.getFullYear() - nacimiento.getFullYear();
     const mes = hoy.getMonth() - nacimiento.getMonth();
     if (mes < 0 || (mes === 0 && hoy.getDate() < nacimiento.getDate())) {
         edadAnios--;
     }
-    return `${edadAnios} años`;
+    return edadAnios + (edadAnios === 1 ? ' año' : ' años');
 });
 
 // Avatar Inteligente
 const avatarSrc = computed(() => {
-    if (props.hijo.imagen_url && props.hijo.imagen_url.trim() !== '') return props.hijo.imagen_url;
-    return `https://ui-avatars.com/api/?name=${encodeURIComponent(props.hijo.nombre)}&background=random&color=fff&size=150&font-size=0.5`;
+    if (props.hijo.imagen_url && props.hijo.imagen_url.length > 5) {
+        return props.hijo.imagen_url;
+    }
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(props.hijo.nombre)}&background=random&color=fff&size=150&bold=true`;
 });
 
-const nivelNutricional = computed(() => {
-    const total = props.hijo.loncheras_activas || 0;
-    const porcentaje = Math.min(100, (total / 10) * 100); 
-    return porcentaje;
+// --- LÓGICA DE CALORÍAS ---
+// Usamos el promedio que viene del padre, o 0 si no existe
+const promedioCalorias = computed(() => props.hijo.promedio_calorias || 0);
+const metaCalorias = 500;
+
+const porcentajeBarra = computed(() => {
+    // Calculamos porcentaje respecto a 500 kcal, tope en 100%
+    return Math.min(100, (promedioCalorias.value / metaCalorias) * 100);
+});
+
+// Color dinámico según el rango
+const colorBarra = computed(() => {
+    if (promedioCalorias.value === 0) return 'bg-secondary';
+    if (promedioCalorias.value > 550) return 'bg-danger'; // Exceso (Rojo)
+    if (promedioCalorias.value < 250) return 'bg-warning'; // Muy poco (Amarillo)
+    return 'bg-success'; // Ideal (Verde)
+});
+
+const textoEstadoNutricional = computed(() => {
+    if (promedioCalorias.value === 0) return 'Sin datos recientes';
+    return `${promedioCalorias.value.toFixed(0)} / 500 kcal (Promedio)`;
 });
 
 const viewHijoDetail = () => { emit('view-detail', props.hijo.id); };
 const deleteHijo = () => { emit('delete-hijo', props.hijo.id); };
-const editHijo = () => { emit('edit-hijo', props.hijo); }; // Evento de editar
+const editHijo = () => { emit('edit-hijo', props.hijo); };
 const goToCreateLunchbox = () => { router.push('/crear-lonchera?hijoId=' + props.hijo.id); };
 const goToManageRestrictions = () => { router.push('/restricciones?hijoId=' + props.hijo.id); };
 
 const handleImageError = (e) => {
-    e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(props.hijo.nombre)}&background=random&color=fff`;
+    e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(props.hijo.nombre)}&background=random&color=fff&size=150&bold=true`;
 };
 </script>
 
@@ -78,14 +97,20 @@ const handleImageError = (e) => {
     <p class="text-muted small mb-3">{{ edad }}</p>
 
     <div class="w-100 mb-4 px-2">
-        <div class="progress" style="height: 8px; border-radius: 10px; background-color: #e9ecef;">
+        <div class="d-flex justify-content-between small mb-1 text-muted">
+            <span>0</span>
+            <span>500 kcal</span>
+        </div>
+        <div class="progress" style="height: 10px; border-radius: 10px; background-color: #e9ecef;">
             <div 
-                class="progress-bar bg-success rounded-pill" 
+                :class="['progress-bar', 'rounded-pill', colorBarra]" 
                 role="progressbar" 
-                :style="{ width: nivelNutricional + '%' }"
+                :style="{ width: porcentajeBarra + '%' }"
             ></div>
         </div>
-        <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Nivel Nutricional</small>
+        <small class="text-muted d-block mt-2 fw-bold" style="font-size: 0.8rem;">
+            {{ textoEstadoNutricional }}
+        </small>
     </div>
 
     <div class="d-flex justify-content-around w-100 mb-4">
