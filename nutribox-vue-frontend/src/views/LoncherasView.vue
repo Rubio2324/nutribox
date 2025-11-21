@@ -70,7 +70,6 @@ async function loadLunchboxes() {
         const detailedLunchboxes = await Promise.all(detailedLunchboxesPromises);
 
         lunchboxes.value = detailedLunchboxes.map(detail => {
-            // Lógica para encontrar la imagen principal (la primera que tenga URL)
             const mainImageItem = detail.items.find(item => item.imagen_url);
             const mainImageUrl = mainImageItem ? mainImageItem.imagen_url : null;
 
@@ -80,7 +79,7 @@ async function loadLunchboxes() {
                 items_count: detail.items.length,
                 total_calorias: detail.nutricion_total.calorias.toFixed(0),
                 total_costo: detail.nutricion_total.costo_total,
-                cover_image: mainImageUrl // Guardamos la imagen encontrada
+                cover_image: mainImageUrl 
             };
         });
         
@@ -103,7 +102,6 @@ async function viewDetail(id) {
          </li>`
     ).join("");
     
-    // Usamos la imagen de portada o un placeholder en el modal
     const modalImage = detail.cover_image || 'https://via.placeholder.com/150?text=Lonchera';
 
     Swal.fire({
@@ -189,29 +187,28 @@ onMounted(() => { loadLunchboxes(); });
 
 <template>
     <main class="flex-grow-1 p-4 bg-light">
-        <div class="dashboard-header mb-4">
-            <h1 class="h3">Mis Loncheras</h1>
-            <p class="text-muted">Historial de todas tus loncheras</p>
-        </div>
+        
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-5 gap-3">
+            <div>
+                <h1 class="h3 fw-bold text-dark mb-1">Mis Loncheras</h1>
+                <p class="text-muted mb-0">Historial de todas tus loncheras.</p>
+            </div>
+            
+            <div class="d-flex gap-2 flex-column flex-sm-row">
+                <select class="form-select card-shadow border-0 py-2 rounded-3" v-model="filterChild" style="min-width: 180px; cursor: pointer;">
+                    <option value="">Todos los hijos</option>
+                    <option v-for="h in hijos" :key="h.id" :value="h.id">{{ h.nombre }}</option>
+                </select>
 
-        <div class="card p-3 mb-4 card-shadow border-0">
-            <div class="row g-2 align-items-end">
-                <div class="col-md-5">
-                    <label class="form-label small text-muted fw-bold">Filtrar por Hijo</label>
-                    <select class="form-select" v-model="filterChild">
-                        <option value="">Todos los hijos</option>
-                        <option v-for="h in hijos" :key="h.id" :value="h.id">{{ h.nombre }}</option>
-                    </select>
-                </div>
-                <div class="col-md-5">
-                    <label class="form-label small text-muted fw-bold">Filtrar por Fecha</label>
-                    <input type="date" class="form-control" v-model="filterDate">
-                </div>
-                <div class="col-md-2">
-                    <button class="btn btn-outline-secondary w-100" @click="clearFilters" title="Limpiar filtros">
-                        <i class="fas fa-undo"></i> Limpiar
-                    </button>
-                </div>
+                <input type="date" class="form-control card-shadow border-0 py-2 rounded-3" v-model="filterDate" style="min-width: 150px;">
+
+                <button class="btn btn-light card-shadow border-0 text-muted px-3 rounded-3" @click="clearFilters" title="Limpiar filtros">
+                    <i class="fas fa-undo"></i>
+                </button>
+
+                <router-link to="/crear-lonchera" class="btn btn-primary-nb text-white px-3 rounded-3 shadow-sm d-flex align-items-center">
+                    <i class="fas fa-plus me-2"></i> Crear
+                </router-link>
             </div>
         </div>
 
@@ -220,16 +217,16 @@ onMounted(() => { loadLunchboxes(); });
             <p class="mt-2">Cargando loncheras...</p>
         </div>
 
-        <div v-else-if="filteredLunchboxes.length === 0" class="text-center p-5 text-muted card card-shadow border-0">
+        <div v-else-if="filteredLunchboxes.length === 0" class="text-center p-5 text-muted card card-shadow border-0 rounded-3">
              <i class="fas fa-box-open fa-3x mb-3 opacity-50"></i>
-             <p>No se encontraron loncheras con estos filtros.</p>
-             <router-link to="/crear-lonchera" class="btn btn-primary-nb mt-2">Crear Nueva</router-link>
+             <p class="mb-3">No se encontraron loncheras con estos filtros.</p>
+             <router-link to="/crear-lonchera" class="btn btn-primary-nb mt-2 px-4 rounded-pill">Crear Nueva Lonchera</router-link>
         </div>
 
         <div v-else class="row g-4">
             <div v-for="lb in filteredLunchboxes" :key="lb.id" class="col-md-4">
-                <div class="card h-100 card-shadow border-0">
-                    <div class="position-relative text-center bg-light rounded-top" style="height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                <div class="card h-100 card-shadow border-0 card-hover" style="border-radius: 16px; transition: all 0.2s;">
+                    <div class="position-relative text-center bg-light" style="height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-top-left-radius: 16px; border-top-right-radius: 16px;">
                         
                         <img v-if="lb.cover_image" :src="lb.cover_image" alt="Alimento" style="width: 100%; height: 100%; object-fit: cover;">
                         
@@ -240,8 +237,8 @@ onMounted(() => { loadLunchboxes(); });
                         </div>
                     </div>
 
-                    <div class="card-body d-flex flex-column">
-                        <h5 class="card-title fw-bold mb-1">{{ lb.hijo_nombre }}</h5>
+                    <div class="card-body d-flex flex-column p-4">
+                        <h5 class="card-title fw-bold mb-1 text-dark">{{ lb.hijo_nombre }}</h5>
                         <p class="text-muted small mb-3"><i class="far fa-calendar-alt me-1"></i> {{ formatDate(lb.fecha) }}</p>
                         
                         <div class="mb-3">
@@ -253,18 +250,21 @@ onMounted(() => { loadLunchboxes(); });
                             </p>
                         </div>
 
-                        <div class="mt-auto">
-                            <h5 class="fw-bold text-success mb-3">{{ formatCurrency(lb.total_costo) }}</h5>
+                        <div class="mt-auto pt-3 border-top">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="text-muted small">Total Estimado</span>
+                                <h5 class="fw-bold text-success mb-0">{{ formatCurrency(lb.total_costo) }}</h5>
+                            </div>
                             
                             <div class="d-grid gap-2">
-                                <button class="btn btn-outline-primary btn-sm" @click="viewDetail(lb.id)">
-                                    <i class="fas fa-eye me-1"></i> Ver Detalle
+                                <button class="btn btn-outline-primary btn-sm rounded-3" @click="viewDetail(lb.id)">
+                                    Ver Detalle
                                 </button>
                                 
                                 <div class="d-flex gap-2">
                                     <button 
                                         v-if="lb.estado === 'Borrador'"
-                                        class="btn btn-success btn-sm flex-grow-1" 
+                                        class="btn btn-success btn-sm flex-grow-1 rounded-3" 
                                         @click="confirmLunchbox(lb.id)"
                                         title="Confirmar Lonchera"
                                     >
@@ -272,7 +272,7 @@ onMounted(() => { loadLunchboxes(); });
                                     </button>
                                     
                                     <button 
-                                        class="btn btn-outline-danger btn-sm" 
+                                        class="btn btn-outline-danger btn-sm rounded-3" 
                                         :class="{ 'flex-grow-1': lb.estado !== 'Borrador' }"
                                         @click="deleteLunchbox(lb.id)"
                                         title="Eliminar"
@@ -291,10 +291,11 @@ onMounted(() => { loadLunchboxes(); });
 
 <style scoped>
 .card-shadow {
-    transition: transform 0.2s;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
 }
-.card-shadow:hover {
+.card-hover:hover {
     transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1) !important;
 }
 /* Asegura que los estilos del modal sean correctos */
 :deep(.swal2-html-container) .form-label { text-align: left !important; width: 100% !important; margin-bottom: .25rem; }
