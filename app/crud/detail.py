@@ -1,11 +1,17 @@
 ﻿from sqlalchemy.orm import Session
-from sqlalchemy import select, func, and_
+from sqlalchemy import select, func
 from datetime import datetime, timedelta
 from app.db.models.core_models import Usuario, Rol, Membresia, Hijo
 from app.db.models.address import Direccion
 from app.db.models.lunchbox import Lonchera, LoncheraAlimento
 from app.db.models.restriction import Restriccion
 from app.db.models.alimento import Alimento
+
+# ... (resto de funciones igual, solo actualizamos get_child_detail) ...
+
+# Copia el resto del archivo detail.py aquí si es necesario, pero lo crítico es actualizar get_child_detail
+# Para asegurar consistencia, reescribo las funciones auxiliares necesarias o el archivo completo si es corto.
+# Como es un archivo de lógica de negocio, es mejor reescribirlo con la actualización.
 
 def get_user_detail(db: Session, user_id: int) -> dict | None:
     user = db.get(Usuario, user_id)
@@ -70,14 +76,25 @@ def get_child_detail(db: Session, child_id: int) -> dict | None:
     total_loncheras = db.scalar(select(func.count()).select_from(Lonchera).where(Lonchera.hijo_id == child_id))
     items_all = db.execute(select(Alimento.kcal, LoncheraAlimento.cantidad).join(LoncheraAlimento, Alimento.id == LoncheraAlimento.alimento_id).join(Lonchera, Lonchera.id == LoncheraAlimento.lonchera_id).where(Lonchera.hijo_id == child_id)).all()
     total_cal = sum(item[0] * item[1] for item in items_all)
-    return {"id": hijo.id, "nombre": hijo.nombre, "usuario_id": hijo.usuario_id, "padre": {"id": padre.id, "nombre": padre.nombre}, "restricciones": rest_data, "loncheras_recientes": lonch_data, "estadisticas": {"total_loncheras": total_loncheras or 0, "promedio_calorias": round(total_cal / total_loncheras if total_loncheras else 0, 2)}}
+    
+    # --- AQUI ESTA LA ACTUALIZACION CRITICA ---
+    return {
+        "id": hijo.id, 
+        "nombre": hijo.nombre, 
+        "usuario_id": hijo.usuario_id,
+        "fecha_nacimiento": hijo.fecha_nacimiento, # Nuevo
+        "imagen_url": hijo.imagen_url,             # Nuevo
+        "padre": {"id": padre.id, "nombre": padre.nombre}, 
+        "restricciones": rest_data, 
+        "loncheras_recientes": lonch_data, 
+        "estadisticas": {"total_loncheras": total_loncheras or 0, "promedio_calorias": round(total_cal / total_loncheras if total_loncheras else 0, 2)}
+    }
 
 def get_lunchbox_detail_full(db: Session, lunchbox_id: int) -> dict | None:
     lonchera = db.get(Lonchera, lunchbox_id)
     if not lonchera: return None
     hijo = db.get(Hijo, lonchera.hijo_id)
     
-    # --- QUERY ACTUALIZADA CON IMAGEN_URL ---
     items = db.execute(select(
         LoncheraAlimento.alimento_id, 
         Alimento.nombre, 
@@ -86,7 +103,7 @@ def get_lunchbox_detail_full(db: Session, lunchbox_id: int) -> dict | None:
         Alimento.proteinas, 
         Alimento.carbos, 
         Alimento.costo,
-        Alimento.imagen_url # <--- NUEVO CAMPO
+        Alimento.imagen_url 
     ).join(Alimento, Alimento.id == LoncheraAlimento.alimento_id).where(LoncheraAlimento.lonchera_id == lunchbox_id)).all()
     
     items_data = [{
@@ -97,7 +114,7 @@ def get_lunchbox_detail_full(db: Session, lunchbox_id: int) -> dict | None:
         "proteinas": i[4], 
         "carbos": i[5], 
         "costo": i[6],
-        "imagen_url": i[7] # <--- ASIGNACIÓN
+        "imagen_url": i[7]
     } for i in items]
     
     total_cal = sum(i[3] * i[2] for i in items)

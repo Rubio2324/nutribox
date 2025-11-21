@@ -1,6 +1,7 @@
-from sqlalchemy.orm import relationship, Mapped, mapped_column
-from sqlalchemy import String, Boolean, ForeignKey, Integer
+﻿from sqlalchemy.orm import relationship, Mapped, mapped_column
+from sqlalchemy import String, Boolean, ForeignKey, Integer, Date
 from app.db.database import Base
+from datetime import date
 
 class Rol(Base):
     __tablename__ = "roles"
@@ -10,7 +11,7 @@ class Rol(Base):
 class Membresia(Base):
     __tablename__ = "membresias"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    tipo: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)  # Basico/Estandar/Premium
+    tipo: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     max_direcciones: Mapped[int] = mapped_column(Integer, default=0)
 
 class Usuario(Base):
@@ -32,5 +33,9 @@ class Hijo(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     nombre: Mapped[str] = mapped_column(String(120), nullable=False)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    
+    # --- NUEVOS CAMPOS ---
+    fecha_nacimiento: Mapped[date | None] = mapped_column(Date, nullable=True)
+    imagen_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     padre = relationship("Usuario", back_populates="hijos")
