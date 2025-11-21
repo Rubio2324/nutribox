@@ -13,16 +13,27 @@ const isLoading = ref(true);
 const canSeeEstandarFeatures = computed(() => hasRequiredMembership('Estandar'));
 const canSeePremiumFeatures = computed(() => hasRequiredMembership('Premium'));
 
-// Función para ir a planes (Logout -> Home)
 const goToPlans = () => {
   authService.logout();
   router.push('/');
 };
 
-// Función para gestionar suscripción (Ir a Perfil)
 const manageSubscription = () => {
   router.push('/perfil');
 };
+
+// --- NUEVO: Lógica de Íconos y Colores por Plan ---
+const planConfig = computed(() => {
+    const tipo = userData.value?.membresia?.tipo || 'Free';
+    switch (tipo) {
+        case 'Premium':
+            return { icon: 'fa-crown', colorClass: 'text-gradient-gold', subtitle: 'Acceso total a todas las herramientas.' };
+        case 'Estandar':
+            return { icon: 'fa-star', colorClass: 'text-gradient-blue', subtitle: 'Funcionalidades esenciales activas.' };
+        default: // Free
+            return { icon: 'fa-leaf', colorClass: 'text-gradient-green', subtitle: 'Funcionalidades de exploración.' };
+    }
+});
 
 const loadDashboard = async () => {
   isLoading.value = true;
@@ -143,16 +154,17 @@ onMounted(() => {
           <div class="col-lg-5">
               <div class="card border-0 shadow-sm rounded-4 h-100 bg-dark text-white position-relative overflow-hidden membership-card">
                   <div class="position-absolute top-0 end-0 opacity-10 translate-middle-y pe-3 pt-5">
-                      <i class="fas fa-crown fa-10x"></i>
+                      <i :class="['fas', planConfig.icon, 'fa-10x']"></i>
                   </div>
 
                   <div class="card-body p-5 d-flex flex-column justify-content-center position-relative z-1">
                       <h6 class="text-white-50 text-uppercase fw-bold ls-1 mb-3">Tu Plan Actual</h6>
-                      <h1 class="display-4 fw-bold mb-2 text-gradient-gold">{{ userData.membresia?.tipo || 'Free' }}</h1>
+                      <h1 :class="['display-4', 'fw-bold', 'mb-2', planConfig.colorClass]">
+                          {{ userData.membresia?.tipo || 'Free' }}
+                      </h1>
+                      
                       <p class="text-white-50 mb-4 lead fs-6">
-                          <span v-if="userData.membresia?.tipo === 'Premium'">Acceso total a todas las herramientas.</span>
-                          <span v-else-if="userData.membresia?.tipo === 'Estandar'">Funcionalidades esenciales activas.</span>
-                          <span v-else>Funcionalidades limitadas de exploración.</span>
+                          {{ planConfig.subtitle }}
                       </p>
                       
                       <div class="mt-auto pt-3 border-top border-secondary border-opacity-25">
@@ -249,33 +261,30 @@ onMounted(() => {
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
+/* Colores de texto dinámicos */
 .text-gradient-gold {
     background: linear-gradient(90deg, #FFD700, #FFA500);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
+.text-gradient-blue {
+    background: linear-gradient(90deg, #00c6ff, #0072ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.text-gradient-green {
+    background: linear-gradient(90deg, #4CAF50, #8BC34A);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
 
 .ls-1 { letter-spacing: 1px; }
-
 .card-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; }
 .card-hover:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important; }
-
 .icon-box { width: 64px; height: 64px; flex-shrink: 0; }
-
-/* Botones de Acción Rápida Estilizados */
-.action-card {
-    background-color: #f8f9fa;
-    border: 1px solid transparent;
-    transition: all 0.2s ease;
-}
-.action-card:hover {
-    background-color: #fff;
-    border-color: #e0e0e0;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    transform: translateY(-2px);
-}
+.action-card { background-color: #f8f9fa; border: 1px solid transparent; transition: all 0.2s ease; }
+.action-card:hover { background-color: #fff; border-color: #e0e0e0; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transform: translateY(-2px); }
 .action-icon { width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-
 .hover-scale:hover { transform: scale(1.05); }
 .fade-in { animation: fadeIn 0.5s ease-in-out; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }

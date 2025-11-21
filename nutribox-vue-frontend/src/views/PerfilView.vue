@@ -18,12 +18,35 @@ const goToPlans = () => {
   router.push('/');
 };
 
-// Clases dinámicas para el estilo de la tarjeta según el plan
-const planTheme = computed(() => {
+// --- LÓGICA VISUAL DE MEMBRESÍA (IGUAL AL DASHBOARD) ---
+const planConfig = computed(() => {
     const tipo = userData.value?.membresia?.tipo || 'Free';
-    if (tipo === 'Premium') return { bg: 'bg-dark text-white', text: 'text-warning', badge: 'bg-warning text-dark', border: 'border-warning' };
-    if (tipo === 'Estandar') return { bg: 'bg-white', text: 'text-primary-nb', badge: 'bg-primary-nb text-white', border: 'border-primary' };
-    return { bg: 'bg-white', text: 'text-secondary', badge: 'bg-secondary text-white', border: 'border-secondary' };
+    switch (tipo) {
+        case 'Premium':
+            return { 
+                icon: 'fa-crown', 
+                cardClass: 'bg-dark text-white', 
+                textClass: 'text-gradient-gold', 
+                badgeClass: 'bg-warning text-dark',
+                desc: 'Acceso total a todas las herramientas.'
+            };
+        case 'Estandar':
+            return { 
+                icon: 'fa-star', 
+                cardClass: 'bg-white', 
+                textClass: 'text-gradient-blue', 
+                badgeClass: 'bg-info text-white',
+                desc: 'Funciones esenciales activas.'
+            };
+        default: // Free
+            return { 
+                icon: 'fa-leaf', 
+                cardClass: 'bg-white', 
+                textClass: 'text-gradient-green', 
+                badgeClass: 'bg-secondary text-white',
+                desc: 'Funcionalidades básicas de exploración.'
+            };
+    }
 });
 
 const loadProfile = async () => {
@@ -115,21 +138,19 @@ onMounted(() => {
             <div class="col-lg-7">
                 <div class="d-flex flex-column gap-4 h-100">
                     
-                    <div :class="['card', 'border-0', 'shadow-sm', 'rounded-4', 'overflow-hidden', planTheme.bg]">
+                    <div :class="['card', 'border-0', 'shadow-sm', 'rounded-4', 'overflow-hidden', planConfig.cardClass]">
                         <div class="card-body p-4 position-relative">
                              <div class="position-absolute top-50 end-0 translate-middle-y me-3 opacity-10">
-                                <i class="fas fa-crown fa-6x"></i>
+                                <i :class="['fas', planConfig.icon, 'fa-6x']"></i>
                              </div>
 
                              <div class="d-flex justify-content-between align-items-start position-relative z-1">
                                 <div>
                                     <small class="text-uppercase fw-bold opacity-75 ls-1">Membresía Actual</small>
-                                    <h2 :class="['fw-bold', 'mb-1', 'mt-1', planTheme.text]">{{ userData.membresia.tipo }}</h2>
-                                    <p class="small opacity-75 mb-0" v-if="userData.membresia.tipo === 'Premium'">Acceso ilimitado a todas las funciones.</p>
-                                    <p class="small opacity-75 mb-0" v-else-if="userData.membresia.tipo === 'Estandar'">Funciones esenciales activas.</p>
-                                    <p class="small opacity-75 mb-0" v-else>Funcionalidades básicas.</p>
+                                    <h2 :class="['fw-bold', 'mb-1', 'mt-1', planConfig.textClass]">{{ userData.membresia.tipo }}</h2>
+                                    <p class="small opacity-75 mb-0">{{ planConfig.desc }}</p>
                                 </div>
-                                <span :class="['badge', 'rounded-pill', 'px-3', 'py-2', planTheme.badge]">Activa</span>
+                                <span :class="['badge', 'rounded-pill', 'px-3', 'py-2', planConfig.badgeClass]">Activa</span>
                              </div>
                         </div>
                     </div>
@@ -181,6 +202,23 @@ onMounted(() => {
 .ls-1 { letter-spacing: 1px; }
 .text-primary-nb { color: #4CAF50 !important; }
 .bg-primary-nb { background-color: #4CAF50 !important; }
+
+/* Gradientes para textos */
+.text-gradient-gold {
+    background: linear-gradient(90deg, #FFD700, #FFA500);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.text-gradient-blue {
+    background: linear-gradient(90deg, #00c6ff, #0072ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.text-gradient-green {
+    background: linear-gradient(90deg, #4CAF50, #8BC34A);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
 
 .card-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; }
 .card-hover:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important; }
