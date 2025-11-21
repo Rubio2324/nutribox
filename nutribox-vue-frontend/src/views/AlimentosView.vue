@@ -7,32 +7,34 @@ import { isAdmin } from '@/utils/user';
 const foods = ref([]);
 const isLoading = ref(true);
 const searchTerm = ref('');
+const filterCategory = ref(''); // <--- NUEVO FILTRO
 
 const isUserAdmin = computed(() => isAdmin()); 
+const CATEGORIAS = ["Granos", "Verduras", "Frutas", "Lácteos", "Proteínas", "Grasas", "Otros"];
 
 // Función para agrupar alimentos por categoría
 const groupedFoods = computed(() => {
-    const filtered = searchTerm.value 
-        ? foods.value.filter(f => f.nombre.toLowerCase().includes(searchTerm.value.toLowerCase()))
-        : foods.value;
+    // Filtrar primero por texto
+    let filtered = foods.value;
+    if (searchTerm.value) {
+        filtered = filtered.filter(f => f.nombre.toLowerCase().includes(searchTerm.value.toLowerCase()));
+    }
+    // Filtrar por categoría seleccionada
+    if (filterCategory.value) {
+        filtered = filtered.filter(f => f.categoria === filterCategory.value);
+    }
 
-    // Creamos un objeto donde las llaves son las categorías
-    const groups = {
-        "Granos": [],
-        "Verduras": [],
-        "Frutas": [],
-        "Lácteos": [],
-        "Proteínas": [],
-        "Grasas": [],
-        "Otros": []
-    };
+    // Agrupar
+    const groups = {};
+    CATEGORIAS.forEach(cat => groups[cat] = []);
+    // Asegurar que "Otros" esté
+    if (!groups["Otros"]) groups["Otros"] = [];
 
     filtered.forEach(food => {
         const cat = food.categoria || "Otros";
         if (groups[cat]) {
             groups[cat].push(food);
         } else {
-            // Si viene una categoría desconocida, la mandamos a Otros
             groups["Otros"].push(food);
         }
     });
@@ -92,9 +94,19 @@ const handleFoodAction = (action) => { Swal.fire('Info', `Gestión desde Panel A
         </div>
 
         <div class="card p-3 mb-4 card-shadow border-0">
-            <div class="input-group">
-                <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
-                <input type="text" class="form-control border-start-0 ps-0" placeholder="Buscar alimento (ej: Manzana)..." v-model="searchTerm">
+            <div class="row g-2">
+                <div class="col-md-8">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" class="form-control border-start-0 ps-0" placeholder="Buscar alimento..." v-model="searchTerm">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" v-model="filterCategory">
+                        <option value="">Todas las Categorías</option>
+                        <option v-for="cat in CATEGORIAS" :key="cat" :value="cat">{{ cat }}</option>
+                    </select>
+                </div>
             </div>
         </div>
 
