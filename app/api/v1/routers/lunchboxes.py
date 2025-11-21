@@ -98,7 +98,7 @@ def recommend_lunchbox(
 
     return seleccion
 
-# --- ENDPOINTS EXISTENTES (Se mantienen igual, solo se agrega el de arriba al inicio del archivo o antes de los otros) ---
+# --- ENDPOINTS EXISTENTES ---
 
 @router.get("/admin/all", summary="Listar todas las loncheras (Admin)")
 def list_all_lunchboxes_admin(
@@ -117,14 +117,22 @@ def list_all_lunchboxes_admin(
     loncheras = db.scalars(query).unique().all()
     results = []
     for l in loncheras:
+        # --- FILTRO DE SEGURIDAD: Omitir si el usuario o hijo ya no existen ---
+        if not l.hijo or not l.hijo.padre:
+            continue
+        # ---------------------------------------------------------------------
+
         total_items = sum(item.cantidad for item in l.items)
         costo_total = sum((item.alimento.costo * item.cantidad) for item in l.items)
-        padre_nombre = l.hijo.padre.nombre if l.hijo and l.hijo.padre else "Usuario Eliminado"
-        padre_email = l.hijo.padre.email if l.hijo and l.hijo.padre else "-"
-        hijo_nombre = l.hijo.nombre if l.hijo else "Hijo Eliminado"
+        
+        padre_nombre = l.hijo.padre.nombre
+        padre_email = l.hijo.padre.email
+        hijo_nombre = l.hijo.nombre
+        
         direccion_str = "Sin dirección asignada"
         if l.direccion:
             direccion_str = f"{l.direccion.etiqueta}: {l.direccion.direccion} ({l.direccion.ciudad})"
+            
         results.append({
             "id": l.id, "fecha": l.fecha, "estado": l.estado,
             "padre_nombre": padre_nombre, "padre_email": padre_email, "hijo_nombre": hijo_nombre,
@@ -180,3 +188,4 @@ def remove_item(lunchbox_id: int, alimento_id: int, db: Session = Depends(get_db
 @router.delete("/{lunchbox_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_lunchbox(lunchbox_id: int, db: Session = Depends(get_db)):
     crud.delete(db, lunchbox_id); return
+
