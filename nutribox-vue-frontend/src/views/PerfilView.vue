@@ -165,7 +165,7 @@ onMounted(() => {
                                 <div class="d-flex justify-content-between align-items-end mb-2">
                                     <span class="text-muted small fw-bold"><i class="fas fa-map-marker-alt me-2"></i>Direcciones</span>
                                     <span class="fw-bold text-dark">
-                                        {{ userData.resumen.total_direcciones }} / {{ userData.membresia.max_direcciones === 0 ? '∞' : userData.membresia.max_direcciones }}
+                                        {{ userData.resumen.total_direcciones }} / {{ userData.membresia.max_direcciones }}
                                     </span>
                                 </div>
                                 <div class="progress rounded-pill" style="height: 8px;">
