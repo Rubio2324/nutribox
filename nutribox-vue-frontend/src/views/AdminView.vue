@@ -17,10 +17,61 @@ const isLoadingUsers = ref(false);
 const isLoadingFoods = ref(false);
 const isLoadingMenus = ref(false);
 const isLoadingOrders = ref(false);
-const orderFilter = ref('Confirmada');
+
+// --- VARIABLES DE BÚSQUEDA Y FILTROS ---
+// Usuarios
+const searchUser = ref('');
+const filterRole = ref('');
+
+// Alimentos
+const searchFood = ref('');
+
+// Menús
+const searchMenu = ref('');
+
+// Pedidos
+const orderFilter = ref('Confirmada'); // Filtro API (Estado)
+const searchOrderUser = ref('');       // Filtro Local (Nombre Padre)
+const filterOrderDate = ref('');       // Filtro Local (Fecha)
 
 const isUserAdmin = computed(() => isAdmin());
 const currentUser = getUserDetail(); 
+
+// --- COMPUTED PROPERTIES (FILTROS EN TIEMPO REAL) ---
+
+const filteredUsers = computed(() => {
+    return users.value.filter(user => {
+        const matchesSearch = (
+            user.nombre.toLowerCase().includes(searchUser.value.toLowerCase()) ||
+            user.email.toLowerCase().includes(searchUser.value.toLowerCase())
+        );
+        const matchesRole = filterRole.value ? (
+            filterRole.value === 'Admin' ? (user.rol?.nombre === 'Admin' || user.rol_id === 2) :
+            filterRole.value === 'Usuario' ? (user.rol?.nombre !== 'Admin' && user.rol_id !== 2) : true
+        ) : true;
+        return matchesSearch && matchesRole;
+    });
+});
+
+const filteredFoods = computed(() => {
+    if (!searchFood.value) return foods.value;
+    return foods.value.filter(f => f.nombre.toLowerCase().includes(searchFood.value.toLowerCase()));
+});
+
+const filteredMenus = computed(() => {
+    if (!searchMenu.value) return predeterminedMenus.value;
+    return predeterminedMenus.value.filter(m => m.nombre.toLowerCase().includes(searchMenu.value.toLowerCase()));
+});
+
+const filteredOrders = computed(() => {
+    return orders.value.filter(o => {
+        const matchesName = (
+            o.padre_nombre.toLowerCase().includes(searchOrderUser.value.toLowerCase())
+        );
+        const matchesDate = filterOrderDate.value ? o.fecha === filterOrderDate.value : true;
+        return matchesName && matchesDate;
+    });
+});
 
 // --- HELPERS ---
 function formatCurrency(value) {
@@ -282,6 +333,7 @@ const deleteMenu = async (menu) => {
 async function loadOrders() {
     isLoadingOrders.value = true;
     try {
+        // Carga desde API usando el filtro de Estado
         const status = orderFilter.value === 'Todas' ? null : orderFilter.value;
         orders.value = await apiService.getAdminLunchboxes(status);
         isLoadingOrders.value = false;
@@ -332,11 +384,28 @@ onMounted(async () => {
               <h5 class="fw-bold">Cuentas Registradas</h5>
               <button class="btn btn-sm btn-outline-primary" @click="loadUsers"><i class="fas fa-sync-alt"></i> Refrescar</button>
           </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-8">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" class="form-control border-start-0" placeholder="Buscar por nombre o email..." v-model="searchUser">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select class="form-select" v-model="filterRole">
+                    <option value="">Todos los Roles</option>
+                    <option value="Admin">Solo Admins</option>
+                    <option value="Usuario">Solo Usuarios</option>
+                </select>
+            </div>
+          </div>
+
           <div class="table-responsive">
               <table class="table table-hover align-middle">
                   <thead class="table-light"><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th>Membresía</th><th>Acciones</th></tr></thead>
                   <tbody>
-                      <tr v-for="user in users" :key="user.id">
+                      <tr v-for="user in filteredUsers" :key="user.id">
                           <td>#{{ user.id }}</td>
                           <td><div class="fw-bold">{{ user.nombre }}</div></td>
                           <td>{{ user.email }}</td>
@@ -344,11 +413,12 @@ onMounted(async () => {
                           <td><span :class="['badge', user.activo ? 'bg-success' : 'bg-secondary']">{{ user.activo ? 'Activo' : 'Inactivo' }}</span></td>
                           <td><select class="form-select form-select-sm" style="min-width: 120px;" :value="user.membresia_id" @change="updateUserPlan(user, parseInt($event.target.value))"><option v-for="m in memberships" :key="m.id" :value="m.id">{{ m.tipo }}</option></select></td>
                           <td>
-                              <button :class="['btn', 'btn-sm', 'me-1', (user.rol_id === 2 || user.rol?.nombre === 'Admin') ? 'btn-outline-danger' : 'btn-outline-primary']" @click="changeUserRole(user)"><i :class="['fas', (user.rol_id === 2) ? 'fa-user-minus' : 'fa-user-shield']"></i></button>
-                              <button :class="['btn', 'btn-sm', 'me-1', user.activo ? 'btn-outline-warning' : 'btn-outline-success']" @click="toggleUserStatus(user)"><i :class="['fas', user.activo ? 'fa-ban' : 'fa-check']"></i></button>
-                              <button class="btn btn-sm btn-outline-danger" @click="deleteUserPermanently(user)"><i class="fas fa-trash"></i></button>
+                              <button :class="['btn', 'btn-sm', 'me-1', (user.rol_id === 2 || user.rol?.nombre === 'Admin') ? 'btn-outline-danger' : 'btn-outline-primary']" @click="changeUserRole(user)" :title="(user.rol_id === 2) ? 'Degradar' : 'Promover'"><i :class="['fas', (user.rol_id === 2) ? 'fa-user-minus' : 'fa-user-shield']"></i></button>
+                              <button :class="['btn', 'btn-sm', 'me-1', user.activo ? 'btn-outline-warning' : 'btn-outline-success']" @click="toggleUserStatus(user)" :title="user.activo ? 'Desactivar' : 'Activar'"><i :class="['fas', user.activo ? 'fa-ban' : 'fa-check']"></i></button>
+                              <button class="btn btn-sm btn-outline-danger" @click="deleteUserPermanently(user)" title="Eliminar"><i class="fas fa-trash"></i></button>
                           </td>
                       </tr>
+                      <tr v-if="filteredUsers.length === 0"><td colspan="7" class="text-center text-muted p-4">No se encontraron usuarios.</td></tr>
                   </tbody>
               </table>
           </div>
@@ -359,11 +429,19 @@ onMounted(async () => {
              <h5 class="fw-bold">Catálogo de Alimentos</h5>
              <button class="btn btn-success" @click="showAddFoodModal"><i class="fas fa-plus me-1"></i> Agregar</button>
           </div>
+
+          <div class="mb-3">
+             <div class="input-group">
+                 <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                 <input type="text" class="form-control border-start-0" placeholder="Buscar alimento..." v-model="searchFood">
+             </div>
+          </div>
+
            <div class="table-responsive">
               <table class="table table-hover align-middle">
                   <thead class="table-light"><tr><th style="width: 80px;">Imagen</th><th>Nombre</th><th>Kcal</th><th>Prot. (g)</th><th>Carb. (g)</th><th>Costo</th><th>Estado</th><th>Acciones</th></tr></thead>
                   <tbody>
-                      <tr v-for="food in foods" :key="food.id">
+                      <tr v-for="food in filteredFoods" :key="food.id">
                           <td><img :src="food.imagen_url || 'https://via.placeholder.com/50'" @error="handleImageError" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
                           <td><div class="fw-bold">{{ food.nombre }}</div></td>
                           <td>{{ food.kcal }} kcal</td><td>{{ food.proteinas }} g</td><td>{{ food.carbos }} g</td><td>{{ formatCurrency(food.costo) }}</td>
@@ -374,6 +452,7 @@ onMounted(async () => {
                               <button class="btn btn-sm btn-outline-danger" @click="deleteFoodPermanently(food)"><i class="fas fa-trash"></i></button>
                           </td>
                       </tr>
+                      <tr v-if="filteredFoods.length === 0"><td colspan="8" class="text-center text-muted p-4">No se encontraron alimentos.</td></tr>
                   </tbody>
               </table>
           </div>
@@ -384,11 +463,19 @@ onMounted(async () => {
               <h5 class="fw-bold">Gestión de Menús</h5>
               <button class="btn btn-success" @click="showAddMenuModal"><i class="fas fa-plus me-1"></i> Crear Menú</button>
           </div>
+
+          <div class="mb-3">
+             <div class="input-group">
+                 <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                 <input type="text" class="form-control border-start-0" placeholder="Buscar menú..." v-model="searchMenu">
+             </div>
+          </div>
+
           <div class="table-responsive">
               <table class="table table-hover align-middle">
                   <thead class="table-light"><tr><th>ID</th><th>Imagen</th><th>Nombre</th><th>Descripción</th><th># Items</th><th>Acciones</th></tr></thead>
                   <tbody>
-                      <tr v-for="menu in predeterminedMenus" :key="menu.id">
+                      <tr v-for="menu in filteredMenus" :key="menu.id">
                           <td>#{{ menu.id }}</td>
                           <td><img :src="menu.imagen_url || 'https://via.placeholder.com/50'" @error="handleImageError" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
                           <td><div class="fw-bold">{{ menu.nombre }}</div></td>
@@ -400,7 +487,7 @@ onMounted(async () => {
                               <button class="btn btn-sm btn-outline-danger" @click="deleteMenu(menu)"><i class="fas fa-trash"></i></button>
                           </td>
                       </tr>
-                      <tr v-if="predeterminedMenus.length === 0"><td colspan="6" class="text-center text-muted">No hay menús creados.</td></tr>
+                      <tr v-if="filteredMenus.length === 0"><td colspan="6" class="text-center text-muted p-4">No se encontraron menús.</td></tr>
                   </tbody>
               </table>
           </div>
@@ -409,19 +496,34 @@ onMounted(async () => {
       <div v-if="activeTab === 'orders'" class="card p-4 card-shadow">
           <div class="d-flex justify-content-between align-items-center mb-4">
               <h5 class="fw-bold">Control de Pedidos</h5>
-              <div class="d-flex gap-2">
-                  <select class="form-select" v-model="orderFilter" @change="loadOrders">
-                      <option value="Confirmada">Solo Confirmadas</option>
-                      <option value="Todas">Todas</option>
-                  </select>
+              <div class="d-flex gap-2 align-items-center">
                   <button class="btn btn-primary-nb" @click="loadOrders"><i class="fas fa-sync-alt"></i></button>
               </div>
           </div>
+
+          <div class="row g-2 mb-3 align-items-end">
+               <div class="col-md-4">
+                   <label class="form-label small text-muted fw-bold">Estado (API)</label>
+                   <select class="form-select" v-model="orderFilter" @change="loadOrders">
+                      <option value="Confirmada">Solo Confirmadas</option>
+                      <option value="Todas">Todas</option>
+                   </select>
+               </div>
+               <div class="col-md-4">
+                    <label class="form-label small text-muted fw-bold">Buscar Usuario</label>
+                    <input type="text" class="form-control" placeholder="Nombre del padre..." v-model="searchOrderUser">
+               </div>
+               <div class="col-md-4">
+                    <label class="form-label small text-muted fw-bold">Filtrar Fecha</label>
+                    <input type="date" class="form-control" v-model="filterOrderDate">
+               </div>
+          </div>
+
           <div class="table-responsive">
               <table class="table table-hover align-middle">
                   <thead class="table-light"><tr><th>Fecha Entrega</th><th>Cliente (Padre)</th><th>Para (Hijo)</th><th>Estado</th><th>Resumen</th><th>Total</th><th>Acción</th></tr></thead>
                   <tbody>
-                      <tr v-for="order in orders" :key="order.id">
+                      <tr v-for="order in filteredOrders" :key="order.id">
                           <td>{{ formatDate(order.fecha) }}</td>
                           <td><div class="fw-bold">{{ order.padre_nombre }}</div><small class="text-muted">{{ order.padre_email }}</small></td>
                           <td><span class="badge bg-light text-dark border">{{ order.hijo_nombre }}</span></td>
@@ -430,6 +532,7 @@ onMounted(async () => {
                           <td class="fw-bold text-success">{{ formatCurrency(order.costo_total) }}</td>
                           <td><button class="btn btn-sm btn-outline-info" @click="showOrderDetail(order)"><i class="fas fa-receipt"></i></button></td>
                       </tr>
+                      <tr v-if="filteredOrders.length === 0"><td colspan="7" class="text-center text-muted p-4">No se encontraron pedidos con estos filtros.</td></tr>
                   </tbody>
               </table>
           </div>
