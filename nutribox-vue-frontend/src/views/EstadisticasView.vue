@@ -25,10 +25,6 @@ function formatCurrency(value) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(value);
 }
 
-// --- CAMBIO DE SEGURIDAD ---
-// Esta función ahora cierra la sesión antes de ir al home.
-// Esto asegura que si el usuario da "Atrás" en el navegador, 
-// el guardia de ruta lo mande al Login porque ya no tiene token.
 const goToPlans = () => {
     authService.logout();
     router.push('/');
@@ -96,27 +92,46 @@ onMounted(() => {
     else if (canViewBasic) loadBasicStats();
 });
 
+// --- ESTILOS MEJORADOS PARA LOS GRÁFICOS ---
 const renderCharts = (stats) => {
     if (typeof Chart === 'undefined') return;
 
     chartInstances.forEach(chart => chart.destroy());
     chartInstances = [];
 
-    const dates = stats.consumo_diario.map(d => d.fecha.slice(5));
+    const dates = stats.consumo_diario.map(d => d.fecha.slice(5)); // Mostrar solo MM-DD
 
+    // Configuración común para fuentes y estilo limpio
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.color = '#6c757d';
+    
     const commonOptions = {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
             legend: {
                 position: 'bottom',
-                labels: { usePointStyle: true, padding: 20 }
+                labels: { usePointStyle: true, padding: 20, boxWidth: 10 }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(33, 37, 41, 0.9)',
+                padding: 12,
+                cornerRadius: 8,
+                titleFont: { size: 13 },
+                bodyFont: { size: 13 },
+                displayColors: false
             }
-        }
+        },
+        layout: { padding: { top: 10, bottom: 10, left: 10, right: 10 } }
     };
 
+    // 1. Gráfico de Calorías (Línea con gradiente)
     const ctxCal = document.getElementById('chartCalories')?.getContext('2d');
     if (ctxCal) {
+        const gradient = ctxCal.createLinearGradient(0, 0, 0, 300);
+        gradient.addColorStop(0, 'rgba(76, 175, 80, 0.25)');
+        gradient.addColorStop(1, 'rgba(76, 175, 80, 0.0)');
+
         chartInstances.push(new Chart(ctxCal, {
             type: 'line',
             data: {
@@ -125,32 +140,28 @@ const renderCharts = (stats) => {
                     label: 'Calorías (kcal)',
                     data: stats.consumo_diario.map(d => d.calorias),
                     borderColor: '#4CAF50',
-                    backgroundColor: (context) => {
-                        const ctx = context.chart.ctx;
-                        const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-                        gradient.addColorStop(0, 'rgba(76, 175, 80, 0.5)');
-                        gradient.addColorStop(1, 'rgba(76, 175, 80, 0.0)');
-                        return gradient;
-                    },
+                    backgroundColor: gradient,
                     borderWidth: 3,
-                    pointRadius: 6,
                     pointBackgroundColor: '#ffffff',
                     pointBorderColor: '#4CAF50',
-                    pointBorderWidth: 2,
-                    tension: 0.4,
+                    pointBorderWidth: 3,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    tension: 0.4, // Curva suave
                     fill: true
                 }]
             },
             options: {
                 ...commonOptions,
                 scales: {
-                    y: { beginAtZero: true, grid: { borderDash: [5, 5] } },
-                    x: { grid: { display: false } }
+                    y: { beginAtZero: true, grid: { borderDash: [4, 4], color: '#f0f0f0' }, border: { display: false } },
+                    x: { grid: { display: false }, border: { display: false } }
                 }
             }
         }));
     }
 
+    // 2. Gráfico de Macros (Dona limpia)
     const ctxMacro = document.getElementById('chartMacros')?.getContext('2d');
     if (ctxMacro) {
         chartInstances.push(new Chart(ctxMacro, {
@@ -159,14 +170,14 @@ const renderCharts = (stats) => {
                 labels: ['Proteínas (g)', 'Carbohidratos (g)'],
                 datasets: [{
                     data: [stats.macro_porcentajes.proteinas_pct, stats.macro_porcentajes.carbos_pct],
-                    backgroundColor: ['#2196F3', '#FF9800'],
+                    backgroundColor: ['#3B82F6', '#F59E0B'], // Azul y Naranja modernos
                     borderWidth: 0,
-                    hoverOffset: 10
+                    hoverOffset: 5
                 }]
             },
             options: {
                 ...commonOptions,
-                cutout: '75%',
+                cutout: '75%', // Dona más delgada
                 plugins: {
                     legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } }
                 }
@@ -174,6 +185,7 @@ const renderCharts = (stats) => {
         }));
     }
 
+    // 3. Gráfico de Costos (Barras redondeadas)
     const ctxCost = document.getElementById('chartCost')?.getContext('2d');
     if (ctxCost) {
         chartInstances.push(new Chart(ctxCost, {
@@ -181,19 +193,24 @@ const renderCharts = (stats) => {
             data: {
                 labels: dates,
                 datasets: [{
-                    label: 'Gasto Diario ($)',
+                    label: 'Inversión ($)',
                     data: stats.consumo_diario.map(d => d.costo),
-                    backgroundColor: '#FFC107',
+                    backgroundColor: '#FFCA28',
                     borderRadius: 6,
-                    barThickness: 'flex',
-                    maxBarThickness: 40
+                    barThickness: 16,
+                    maxBarThickness: 30
                 }]
             },
             options: {
                 ...commonOptions,
                 scales: {
-                    y: { beginAtZero: true, grid: { borderDash: [5, 5] } },
-                    x: { grid: { display: false } }
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { borderDash: [4, 4], color: '#f0f0f0' }, 
+                        border: { display: false },
+                        ticks: { callback: (value) => '$' + value / 1000 + 'k' } 
+                    },
+                    x: { grid: { display: false }, border: { display: false } }
                 }
             }
         }));
@@ -202,160 +219,202 @@ const renderCharts = (stats) => {
 </script>
 
 <template>
-    <main class="flex-grow-1 bg-light"> 
-        <div class="dashboard-header mb-4">
-            <h1 class="h3">Estadísticas y Reportes</h1>
-            <p class="text-muted">Monitorea la nutrición y el presupuesto.</p>
+    <main class="flex-grow-1 p-4 bg-light-subtle"> 
+        
+        <div class="mb-5">
+            <h1 class="h3 fw-bold text-dark mb-1">Monitor Nutricional</h1>
+            <p class="text-muted mb-0">Análisis detallado de la alimentación y presupuesto.</p>
         </div>
 
         <div v-if="canViewAdvanced">
-            <div class="card p-4 card-shadow mb-4 border-0">
-                <h5 class="fw-bold mb-3">1. Selecciona un Hijo</h5>
-                <select class="form-select form-select-lg" v-model="selectedHijoId" :disabled="isLoadingData">
-                    <option :value="null">-- Selecciona --</option>
-                    <option v-for="h in hijos" :key="h.id" :value="h.id">{{ h.nombre }}</option>
-                </select>
-            </div>
-
-            <div v-if="isLoading" class="text-center py-5">
-                <div class="spinner-border text-primary-nb" role="status">
-                    <span class="visually-hidden">Cargando...</span>
-                </div>
-                <p class="mt-3 text-muted">Analizando datos nutricionales...</p>
-            </div>
             
-            <div v-else-if="selectedHijoId && statsData" class="row g-4">
-                <div class="col-lg-8" style="min-width: 0;"> 
-                    <div class="card border-0 card-shadow h-100">
-                        <div class="card-header bg-white border-bottom-0 pt-4 ps-4">
-                            <h5 class="fw-bold mb-0 text-success"><i class="fas fa-chart-line me-2"></i>Tendencia Calórica</h5>
-                            <small class="text-muted">Evolución diaria de consumo</small>
-                        </div>
-                        <div class="card-body" style="height: 320px; position: relative;">
-                            <canvas id="chartCalories"></canvas>
-                        </div>
+            <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden select-card">
+                <div class="card-body p-4 d-flex align-items-center flex-wrap gap-3">
+                    <div class="icon-box bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 50px; height: 50px;">
+                        <i class="fas fa-user-astronaut fs-4"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="form-label small text-uppercase fw-bold text-secondary mb-1 ls-1">Analizando a:</label>
+                        <select class="form-select form-select-lg border-0 bg-light fw-bold text-dark py-2" v-model="selectedHijoId" :disabled="isLoadingData" style="cursor: pointer;">
+                            <option :value="null">Selecciona un perfil...</option>
+                            <option v-for="h in hijos" :key="h.id" :value="h.id">{{ h.nombre }}</option>
+                        </select>
+                    </div>
+                    <div v-if="isLoading" class="text-muted small">
+                        <div class="spinner-border spinner-border-sm text-success me-2"></div> Cargando datos...
                     </div>
                 </div>
+            </div>
 
-                <div class="col-lg-4" style="min-width: 0;">
-                    <div class="card border-0 card-shadow h-100">
-                        <div class="card-header bg-white border-bottom-0 pt-4 ps-4">
-                            <h5 class="fw-bold mb-0 text-primary-nb"><i class="fas fa-chart-pie me-2"></i>Macros</h5>
-                            <small class="text-muted">Proteínas vs Carbohidratos</small>
+            <div v-if="selectedHijoId && statsData" class="animate-fade-in">
+                
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-8"> 
+                        <div class="card border-0 shadow-sm rounded-4 h-100 card-hover">
+                            <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex align-items-center">
+                                <div class="me-3 rounded-2 bg-success" style="width: 4px; height: 24px;"></div>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Tendencia Calórica</h5>
+                                    <small class="text-muted">Historial de consumo vs. días</small>
+                                </div>
+                            </div>
+                            <div class="card-body px-4 pb-4" style="height: 350px; position: relative;">
+                                <canvas id="chartCalories"></canvas>
+                            </div>
                         </div>
-                        <div class="card-body d-flex justify-content-center align-items-center" style="height: 320px; position: relative;">
-                            <canvas id="chartMacros"></canvas>
-                            <div class="position-absolute text-center" style="pointer-events: none;">
-                                <h6 class="text-muted mb-0">Balance</h6>
-                                <strong>%</strong>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 card-hover">
+                            <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex align-items-center">
+                                <div class="me-3 rounded-2 bg-primary" style="width: 4px; height: 24px;"></div>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Balance de Macros</h5>
+                                    <small class="text-muted">Proteína vs Carbohidratos</small>
+                                </div>
+                            </div>
+                            <div class="card-body px-4 pb-4 d-flex justify-content-center align-items-center position-relative">
+                                <div style="height: 250px; width: 100%;">
+                                    <canvas id="chartMacros"></canvas>
+                                </div>
+                                <div class="position-absolute top-50 start-50 translate-middle text-center pointer-events-none">
+                                    <span class="d-block text-muted small text-uppercase">Ratio</span>
+                                    <h3 class="fw-bold text-dark mb-0">%</h3>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-12" style="min-width: 0;">
-                    <div class="card border-0 card-shadow">
-                        <div class="card-header bg-white border-bottom-0 pt-4 ps-4">
-                             <h5 class="fw-bold mb-0 text-warning text-dark"><i class="fas fa-coins me-2"></i>Historial de Gastos</h5>
-                             <small class="text-muted">Inversión en loncheras por día</small>
-                        </div>
-                        <div class="card-body" style="height: 280px; position: relative;">
-                            <canvas id="chartCost"></canvas>
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card border-0 shadow-sm rounded-4 card-hover">
+                            <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex align-items-center">
+                                <div class="me-3 rounded-2 bg-warning" style="width: 4px; height: 24px;"></div>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">Inversión Diaria</h5>
+                                    <small class="text-muted">Gasto estimado por lonchera</small>
+                                </div>
+                            </div>
+                            <div class="card-body px-4 pb-4" style="height: 280px; position: relative;">
+                                <canvas id="chartCost"></canvas>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-12">
-                    <div class="card border-0 card-shadow">
-                        <div class="card-header bg-white border-bottom-0 pt-4 ps-4">
-                            <h5 class="fw-bold mb-0">Detalle Diario</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="table-responsive">
-                                <table class="table table-hover align-middle">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th>Fecha</th>
-                                            <th>Calorías</th>
-                                            <th>Proteínas</th>
-                                            <th>Carbohidratos</th>
-                                            <th class="text-end">Costo</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr v-for="dia in statsData.consumo_diario" :key="dia.fecha">
-                                            <td>{{ dia.fecha }}</td>
-                                            <td>
-                                                <div class="progress" style="height: 6px; width: 60px; margin-bottom: 4px;">
-                                                    <div class="progress-bar bg-success" role="progressbar" :style="{width: Math.min(100, (dia.calorias/500)*100) + '%'}"></div>
+                <div class="card border-0 shadow-sm rounded-4 card-hover">
+                    <div class="card-header bg-transparent border-0 pt-4 px-4 mb-2">
+                        <h5 class="fw-bold mb-0 text-dark">Desglose Diario</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="ps-4 text-secondary small text-uppercase fw-bold">Fecha</th>
+                                        <th class="text-secondary small text-uppercase fw-bold">Calorías</th>
+                                        <th class="text-secondary small text-uppercase fw-bold">Proteínas</th>
+                                        <th class="text-secondary small text-uppercase fw-bold">Carbos</th>
+                                        <th class="pe-4 text-end text-secondary small text-uppercase fw-bold">Costo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="dia in statsData.consumo_diario" :key="dia.fecha" style="cursor: default;">
+                                        <td class="ps-4 fw-medium text-dark">{{ dia.fecha }}</td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="progress flex-grow-1 me-2" style="height: 6px; width: 60px; background-color: #e9ecef;">
+                                                    <div class="progress-bar bg-success rounded-pill" role="progressbar" :style="{width: Math.min(100, (dia.calorias/500)*100) + '%'}"></div>
                                                 </div>
-                                                {{ dia.calorias }} kcal
-                                            </td>
-                                            <td>{{ dia.proteinas }} g</td>
-                                            <td>{{ dia.carbos }} g</td>
-                                            <td class="text-end fw-bold">{{ formatCurrency(dia.costo) }}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                                                <span class="small fw-bold text-muted">{{ dia.calorias }}</span>
+                                            </div>
+                                        </td>
+                                        <td><span class="badge bg-primary-subtle text-primary rounded-pill px-3">{{ dia.proteinas }} g</span></td>
+                                        <td><span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3">{{ dia.carbos }} g</span></td>
+                                        <td class="pe-4 text-end fw-bold text-success">{{ formatCurrency(dia.costo) }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div v-else class="text-center p-5 text-muted">
-                <div class="mb-3 opacity-50">
-                     <i class="fas fa-chart-area fa-4x"></i>
-                </div>
-                <h4>Selecciona un hijo para comenzar</h4>
-                <p>Visualiza tendencias, control de gastos y balance nutricional.</p>
+            <div v-else-if="!isLoading" class="text-center py-5 my-5 opacity-50">
+                <i class="fas fa-chart-pie fa-4x mb-3 text-muted"></i>
+                <h4 class="text-muted">Selecciona un perfil arriba</h4>
+                <p class="text-muted small">Para visualizar los datos nutricionales y financieros.</p>
             </div>
         </div>
         
-        <div v-else-if="canViewBasic" class="card p-5 text-center card-shadow border-0">
-            <h3 class="fw-bold text-primary-nb mb-4">Estadísticas Básicas</h3>
-            <p class="text-muted mb-4">Promedios globales basados en tus loncheras confirmadas:</p>
+        <div v-else-if="canViewBasic" class="card p-5 text-center shadow-sm border-0 rounded-4">
+            <div class="mb-4">
+                <i class="fas fa-chart-simple fa-3x text-primary-nb mb-3"></i>
+                <h3 class="fw-bold text-dark">Resumen General</h3>
+                <p class="text-muted">Promedios globales de todas tus loncheras confirmadas.</p>
+            </div>
             
             <div class="row justify-content-center g-4 mb-5">
                 <div class="col-md-3">
-                    <div class="p-3 border rounded bg-light">
-                        <h5 class="text-muted small text-uppercase">Calorías</h5>
-                        <strong class="h2 text-success">{{ basicStats.avg_kcal }}</strong>
-                        <span class="d-block text-muted small">kcal / lonchera</span>
+                    <div class="p-4 border border-success border-opacity-25 rounded-4 bg-success-subtle">
+                        <h6 class="text-success text-uppercase small fw-bold mb-2">Calorías</h6>
+                        <strong class="display-6 text-dark">{{ basicStats.avg_kcal }}</strong>
+                        <span class="d-block text-muted small">kcal / prom</span>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 border rounded bg-light">
-                        <h5 class="text-muted small text-uppercase">Proteínas</h5>
-                        <strong class="h2 text-primary">{{ basicStats.avg_proteinas }}</strong>
-                        <span class="d-block text-muted small">g / lonchera</span>
+                    <div class="p-4 border border-primary border-opacity-25 rounded-4 bg-primary-subtle">
+                        <h6 class="text-primary text-uppercase small fw-bold mb-2">Proteínas</h6>
+                        <strong class="display-6 text-dark">{{ basicStats.avg_proteinas }}</strong>
+                        <span class="d-block text-muted small">g / prom</span>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 border rounded bg-light">
-                        <h5 class="text-muted small text-uppercase">Carbohidratos</h5>
-                        <strong class="h2 text-warning">{{ basicStats.avg_carbos }}</strong>
-                        <span class="d-block text-muted small">g / lonchera</span>
+                    <div class="p-4 border border-warning border-opacity-25 rounded-4 bg-warning-subtle">
+                        <h6 class="text-warning-emphasis text-uppercase small fw-bold mb-2">Carbos</h6>
+                        <strong class="display-6 text-dark">{{ basicStats.avg_carbos }}</strong>
+                        <span class="d-block text-muted small">g / prom</span>
                     </div>
                 </div>
             </div>
 
-            <hr class="my-4 w-50 mx-auto">
-            <p class="text-muted mb-4">¿Quieres ver gráficos detallados, historial por hijo y tendencias?</p>
-            <button class="btn btn-warning btn-lg shadow-sm" @click="goToPlans">Función Premium</button>
+            <div class="bg-dark text-white p-4 rounded-4 mx-auto" style="max-width: 600px;">
+                <h5 class="fw-bold mb-2">¿Quieres ver la evolución diaria?</h5>
+                <p class="small opacity-75 mb-3">El Plan Premium incluye gráficas de tendencia, desglose por hijo y alertas avanzadas.</p>
+                <button class="btn btn-warning fw-bold text-dark rounded-pill px-4" @click="goToPlans">
+                    <i class="fas fa-crown me-2"></i> Mejorar a Premium
+                </button>
+            </div>
         </div>
         
-        <div v-else class="card p-5 text-center text-danger card-shadow border-0">
-             <i class="fas fa-lock fa-3x mb-3"></i>
-             <h4>Acceso Restringido</h4>
-             <p>Actualiza tu plan para ver estadísticas.</p>
+        <div v-else class="card p-5 text-center border-0 shadow-sm rounded-4">
+             <i class="fas fa-lock text-secondary mb-3" style="font-size: 48px;"></i>
+             <h4 class="fw-bold text-dark">Acceso Restringido</h4>
+             <p class="text-muted">Actualiza tu plan para desbloquear el módulo de estadísticas.</p>
         </div>
     </main>
 </template>
 
 <style scoped>
-.card-shadow {
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.05) !important;
-    border-radius: 12px;
-}
+.bg-light-subtle { background-color: #f8f9fa !important; }
+.bg-success-subtle { background-color: #e8f5e9 !important; }
+.bg-primary-subtle { background-color: #e3f2fd !important; }
+.bg-warning-subtle { background-color: #fff8e1 !important; }
+
+.ls-1 { letter-spacing: 1px; }
+.card-hover { transition: transform 0.2s, box-shadow 0.2s; }
+.card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,0,0,0.05) !important; }
+
+.select-card { background: white; border-left: 5px solid #4CAF50 !important; }
+
+.pointer-events-none { pointer-events: none; }
+
+.animate-fade-in { animation: fadeIn 0.5s ease-in-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Table Styles */
+.table th { font-size: 0.75rem; border-bottom: 0; padding-top: 1rem; padding-bottom: 1rem; }
+.table td { border-bottom: 1px solid #f0f0f0; padding-top: 1rem; padding-bottom: 1rem; }
+.table tr:last-child td { border-bottom: 0; }
 </style>
