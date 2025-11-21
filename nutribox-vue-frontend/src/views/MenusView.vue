@@ -64,6 +64,7 @@ async function showMenuDetail(menu) {
                 <div class="bg-light p-3 rounded-3">
                     <div class="d-flex justify-content-between mb-1"><span>Calorías:</span> <strong class="text-danger">${(nutricion.calorias?.toFixed(0) || 0)} kcal</strong></div>
                     <div class="d-flex justify-content-between mb-1"><span>Proteínas:</span> <strong>${(nutricion.proteinas?.toFixed(1) || 0)} g</strong></div>
+                    <div class="d-flex justify-content-between mb-1"><span>Carbohidratos:</span> <strong>${(nutricion.carbohidratos?.toFixed(1) || 0)} g</strong></div>
                     <div class="d-flex justify-content-between border-top pt-2 mt-2"><span class="fs-5 fw-bold">Costo Total:</span> <strong class="fs-5 text-success">${formatCurrency(costo)}</strong></div>
                 </div>
             </div>
