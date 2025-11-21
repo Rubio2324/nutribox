@@ -1,11 +1,9 @@
 ﻿<script setup>
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, onMounted, computed, watch, nextTick } from 'vue';
 import Swal from 'sweetalert2';
 import apiService from '@/services/api.service';
 import { getUserDetail } from '@/utils/user';
 import authService from '@/services/auth.service';
-import FoodItemCard from '@/components/FoodItemCard.vue';
-import SelectedFoodItem from '@/components/SelectedFoodItem.vue';
 import { useRouter, useRoute } from 'vue-router'; 
 
 const isLoading = ref(true);
@@ -24,11 +22,13 @@ const filterCategory = ref('');
 
 const router = useRouter();
 const route = useRoute(); 
+let chartInstance = null; 
 
 const CATEGORIAS = ["Granos", "Verduras", "Frutas", "Lácteos", "Proteínas", "Grasas", "Otros"];
 
 function formatCurrency(value) {
-    return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(value);
+    const num = Number(value);
+    return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(isNaN(num) ? 0 : num);
 }
 
 const loadInitialData = async () => {
@@ -42,15 +42,27 @@ const loadInitialData = async () => {
             apiService.get('/children?usuario_id=' + userData.value.id),
             apiService.get('/addresses?usuario_id=' + userData.value.id)
         ]);
-        foods.value = foodsList;
+        
+        // Asegurar que los números sean números
+        foods.value = foodsList.map(f => ({
+            ...f,
+            kcal: Number(f.kcal),
+            proteinas: Number(f.proteinas),
+            carbos: Number(f.carbos),
+            costo: Number(f.costo)
+        }));
+
         hijos.value = childrenList;
         direcciones.value = addressesList;
 
         const hijoIdFromUrl = route.query.hijoId;
         if (hijoIdFromUrl && hijos.value.some(h => h.id === parseInt(hijoIdFromUrl))) {
           selectedHijoId.value = parseInt(hijoIdFromUrl);
-          await loadChildRestrictions();
         }
+        
+        await nextTick();
+        updateChart();
+        
         isLoading.value = false;
     } catch (error) {
         isLoading.value = false;
@@ -59,129 +71,153 @@ const loadInitialData = async () => {
 };
 
 const loadChildRestrictions = async () => {
-    if (!selectedHijoId.value) { restricciones.value = []; return; }
+    if (!selectedHijoId.value) { restrictions.value = []; return; }
     try { restricciones.value = await apiService.get('/restrictions?hijo_id=' + selectedHijoId.value); } 
-    catch (error) { restrictions.value = []; }
+    catch (error) { restricciones.value = []; }
 };
 
 watch(selectedHijoId, loadChildRestrictions);
 
+// --- LÓGICA DE CARRITO MEJORADA ---
 const addFood = (foodId) => {
     const foodToAdd = foods.value.find(f => f.id === foodId);
     if (!foodToAdd) return;
+    
     const existing = selectedFoods.value.find(f => f.id === foodId);
-    if (existing) { existing.cantidad++; } else {
-        selectedFoods.value.push({ ...foodToAdd, cantidad: 1 });
+    if (existing) { 
+        existing.cantidad++; 
+    } else {
+        // Creamos una copia limpia para evitar referencias cruzadas
+        selectedFoods.value.push({ 
+            ...foodToAdd, 
+            cantidad: 1,
+            // Aseguramos tipos numéricos para evitar errores de cálculo
+            kcal: Number(foodToAdd.kcal),
+            proteinas: Number(foodToAdd.proteinas),
+            carbos: Number(foodToAdd.carbos),
+            costo: Number(foodToAdd.costo)
+        });
+    }
+    updateChart(); // Forzar actualización del gráfico
+};
+
+const removeFood = (foodId) => { 
+    selectedFoods.value = selectedFoods.value.filter(f => f.id !== foodId);
+    updateChart();
+};
+
+const updateQuantity = (foodId, change) => {
+    const food = selectedFoods.value.find(f => f.id === foodId);
+    if (food) { 
+        const newQty = food.cantidad + change;
+        if (newQty >= 1) {
+            food.cantidad = newQty;
+        } else {
+            // Si baja de 1, preguntar si borrar o dejar en 1 (aquí lo dejamos en 1)
+            food.cantidad = 1; 
+        }
+        updateChart();
     }
 };
 
-const removeFood = (foodId) => { selectedFoods.value = selectedFoods.value.filter(f => f.id !== foodId); };
-const updateQuantity = (foodId, newQuantity) => {
-    const food = selectedFoods.value.find(f => f.id === foodId);
-    if (food) { const quantity = parseInt(newQuantity); food.cantidad = !isNaN(quantity) && quantity >= 1 ? quantity : 1; }
-};
-
 const nutritionSummary = computed(() => {
-    const summary = { totalCalorias: 0, totalProteinas: 0, totalCarbos: 0, totalCosto: 0, alertas: [] };
+    let totalCalorias = 0, totalProteinas = 0, totalCarbos = 0, totalCosto = 0;
+    const alertas = [];
+
     selectedFoods.value.forEach(food => {
-        summary.totalCalorias += food.kcal * food.cantidad;
-        summary.totalProteinas += food.proteinas * food.cantidad;
-        summary.totalCarbos += food.carbos * food.cantidad;
-        summary.totalCosto += food.costo * food.cantidad;
+        const qty = food.cantidad || 1;
+        totalCalorias += (food.kcal || 0) * qty;
+        totalProteinas += (food.proteinas || 0) * qty;
+        totalCarbos += (food.carbos || 0) * qty;
+        totalCosto += (food.costo || 0) * qty;
     });
 
     if (selectedHijoId.value && restricciones.value.length > 0) {
         restricciones.value.filter(r => r.tipo === 'alergia').forEach(r => {
             if (selectedFoods.value.some(f => f.id === r.alimento_id)) {
                 const alimentoAlergico = foods.value.find(f => f.id === r.alimento_id)?.nombre || "Alimento prohibido";
-                summary.alertas.push({ type: 'danger', message: `ALERGIA CRÍTICA: Contiene ${alimentoAlergico}.` });
-            }
-        });
-        const textosProhibidos = restricciones.value.filter(r => r.tipo === 'prohibido' && r.texto).map(r => r.texto.toLowerCase());
-        selectedFoods.value.forEach(f => {
-            if (textosProhibidos.some(t => f.nombre.toLowerCase().includes(t))) {
-                 summary.alertas.push({ type: 'warning', message: `Advertencia: ${f.nombre} podría contener ${textosProhibidos.join(", ")}.` });
+                alertas.push({ type: 'danger', message: `ALERGIA: Contiene ${alimentoAlergico}.` });
             }
         });
     }
-    if (summary.totalCalorias > 500) summary.alertas.push({ type: 'info', message: 'Supera las 500 kcal recomendadas.' });
-    else if (summary.totalCalorias < 200 && summary.totalCalorias > 0) summary.alertas.push({ type: 'info', message: 'Bajo contenido calórico (< 200 kcal).' });
-    return summary;
+    
+    return { totalCalorias, totalProteinas, totalCarbos, totalCosto, alertas };
 });
 
+// --- FILTROS ---
 const filteredFoods = computed(() => {
-    let filtered = foods.value;
+    let res = foods.value;
     if (searchTerm.value) {
-        filtered = filtered.filter(f => f.nombre.toLowerCase().includes(searchTerm.value.toLowerCase()));
+        const term = searchTerm.value.toLowerCase();
+        res = res.filter(f => f.nombre.toLowerCase().includes(term));
     }
-    if (filterCategory.value) {
-        filtered = filtered.filter(f => f.categoria === filterCategory.value);
+    if (filterCategory.value && filterCategory.value !== "Todas") {
+        res = res.filter(f => f.categoria === filterCategory.value);
     }
-    return filtered;
+    return res;
 });
 
-// --- FUNCIÓN DE ARMADO RÁPIDO ---
-const quickBuildLunchbox = async () => {
-    if (!selectedHijoId.value) {
-        Swal.fire('Atención', 'Selecciona un hijo primero para poder verificar sus restricciones.', 'warning');
-        return;
+// --- GRÁFICO ---
+const updateChart = () => {
+    const ctx = document.getElementById('nutritionChart');
+    if (!ctx) return;
+
+    const kcal = nutritionSummary.value.totalCalorias;
+    const meta = 600;
+    const restante = Math.max(0, meta - kcal);
+
+    const data = {
+        labels: ['Calorías', 'Restante'],
+        datasets: [{
+            data: [kcal, restante],
+            backgroundColor: ['#4CAF50', '#E0E0E0'],
+            borderWidth: 0,
+            hoverOffset: 4
+        }]
+    };
+
+    if (chartInstance) {
+        chartInstance.data = data;
+        chartInstance.update();
+    } else {
+        chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: data,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: { legend: { display: false }, tooltip: { enabled: false } }
+            }
+        });
     }
+};
 
-    const { value: budget } = await Swal.fire({
-        title: 'Armado Rápido Inteligente',
-        text: 'Ingresa tu presupuesto máximo para esta lonchera:',
-        input: 'number',
-        inputLabel: 'Presupuesto (COP)',
-        inputPlaceholder: 'Ej: 15000',
-        inputValue: 15000,
-        showCancelButton: true,
-        confirmButtonText: 'Recomendar',
-        confirmButtonColor: '#FF9800',
-        inputValidator: (value) => {
-            if (!value || value <= 0) return 'Ingresa un valor válido mayor a 0';
-        }
-    });
+// Watch profundo para cambios en el array
+watch(selectedFoods, () => { updateChart(); }, { deep: true });
 
+const quickBuildLunchbox = async () => {
+    if (!selectedHijoId.value) { Swal.fire('Atención', 'Selecciona un hijo primero.', 'warning'); return; }
+    const { value: budget } = await Swal.fire({ title: 'Armado Rápido', input: 'number', inputValue: 15000, confirmButtonText: 'Generar', showCancelButton: true, confirmButtonColor: '#FF9800' });
     if (budget) {
         try {
-            Swal.fire({ title: 'Buscando la mejor combinación...', didOpen: () => Swal.showLoading() });
-            
-            // Llamada a la API de recomendación
-            const recommendedFoods = await apiService.recommendLunchbox(selectedHijoId.value, parseFloat(budget));
-            
-            // Limpiar selección actual y agregar recomendados
+            Swal.fire({ title: 'Generando...', didOpen: () => Swal.showLoading() });
+            const rec = await apiService.recommendLunchbox(selectedHijoId.value, parseFloat(budget));
             selectedFoods.value = [];
-            recommendedFoods.forEach(food => {
-                selectedFoods.value.push({ ...food, cantidad: 1 });
-            });
-            
+            rec.forEach(f => addFood(f.id)); // Usar addFood para consistencia
             Swal.close();
-            Swal.fire({
-                title: '¡Recomendación Lista!',
-                text: `Hemos seleccionado ${recommendedFoods.length} alimentos balanceados dentro de tu presupuesto.`,
-                icon: 'success',
-                timer: 2000
-            });
-
-        } catch (error) {
-            Swal.fire('Ups', error.message || 'No encontramos una combinación perfecta para ese presupuesto.', 'error');
-        }
+        } catch (e) { Swal.fire('Error', e.message, 'error'); }
     }
 };
 
 const createLunchbox = async () => {
-    if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0) { Swal.fire("Error", "Faltan datos.", "warning"); return; }
-    const tieneAlergiaCritica = nutritionSummary.value.alertas.some(a => a.type === 'danger');
-    if (tieneAlergiaCritica) {
-        const result = await Swal.fire({ title: "¡ALERTA CRÍTICA!", text: "Contiene alérgenos. ¿Continuar?", icon: 'warning', showCancelButton: true, confirmButtonColor: '#4CAF50', cancelButtonColor: '#DC3545' });
-        if (!result.isConfirmed) return;
-    }
+    if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0) { Swal.fire("Incompleto", "Selecciona hijo, fecha y alimentos.", "warning"); return; }
     try {
-        Swal.fire({ title: 'Creando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        const newLunchbox = await apiService.post('/lunchboxes', { hijo_id: selectedHijoId.value, fecha: selectedDate.value, estado: "Borrador", direccion_id: selectedDireccionId.value ? parseInt(selectedDireccionId.value) : null });
-        for (const food of selectedFoods.value) { await apiService.post(`/lunchboxes/${newLunchbox.id}/items`, { alimento_id: food.id, cantidad: food.cantidad }); }
-        Swal.close(); Swal.fire('¡Éxito!', 'Lonchera creada.', 'success'); setTimeout(() => { router.push('/mis-loncheras'); }, 1500);
-    } catch (error) { Swal.close(); Swal.fire('Error', error.message, 'error'); }
+        Swal.fire({ title: 'Guardando...', didOpen: () => Swal.showLoading() });
+        const newLb = await apiService.post('/lunchboxes', { hijo_id: selectedHijoId.value, fecha: selectedDate.value, direccion_id: selectedDireccionId.value });
+        for (const f of selectedFoods.value) { await apiService.addItemToLunchbox(newLb.id, { alimento_id: f.id, cantidad: f.cantidad }); }
+        Swal.fire('¡Listo!', 'Lonchera creada.', 'success').then(() => router.push('/mis-loncheras'));
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
 };
 
 onMounted(() => { loadInitialData(); });
@@ -189,116 +225,171 @@ onMounted(() => { loadInitialData(); });
 
 <template>
   <main class="flex-grow-1 p-4 bg-light">
-    <div class="dashboard-header mb-4 d-flex justify-content-between align-items-center">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h3">Crear Nueva Lonchera</h1>
-            <p class="text-muted mb-0">Selecciona los alimentos y asigna la entrega (Plan: {{ userData?.membresia?.tipo }})</p>
+            <h1 class="h3 fw-bold text-dark mb-0">Crear Lonchera</h1>
+            <p class="text-muted mb-0 small">Diseña el menú perfecto para tu hijo.</p>
         </div>
-        <button class="btn btn-warning shadow-sm text-dark fw-bold" @click="quickBuildLunchbox">
-            <i class="fas fa-magic me-2"></i> Armado Rápido
+        <button class="btn btn-warning shadow-sm fw-bold text-dark rounded-pill px-4" @click="quickBuildLunchbox">
+            <i class="fas fa-bolt me-2"></i> Armado Rápido
         </button>
     </div>
 
-    <div v-if="isLoading" class="text-center p-5">
-      <i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i>
-      <p class="mt-2 text-muted">Cargando datos...</p>
-    </div>
+    <div v-if="isLoading" class="text-center py-5"><div class="spinner-border text-primary-nb"></div></div>
 
     <div v-else class="row g-4">
-      <div class="col-lg-6">
-          <div class="card p-4 card-shadow mb-4">
-              <h5 class="fw-bold mb-3">Información de la Lonchera</h5>
-              <form id="lunchboxForm">
-                  <div class="mb-3">
-                      <label class="form-label">Hijo</label>
-                      <select id="hijoSelect" class="form-select" required v-model="selectedHijoId">
-                          <option :value="null" disabled>Selecciona un hijo</option>
-                          <option v-for="hijo in hijos" :key="hijo.id" :value="hijo.id">{{ hijo.nombre }}</option>
-                      </select>
-                  </div>
-                  <div class="mb-3">
-                      <label class="form-label">Fecha</label>
-                      <input type="date" id="fechaInput" class="form-control" required v-model="selectedDate" :min="new Date().toISOString().split('T')[0]">
-                  </div>
-                  <div class="mb-3">
-                      <label class="form-label">Dirección de Entrega</label>
-                      <select id="direccionSelect" class="form-select" v-model="selectedDireccionId">
-                          <option :value="null">Selecciona una dirección (opcional)</option>
-                          <option v-for="dir in direcciones" :key="dir.id" :value="dir.id">{{ dir.etiqueta }} - {{ dir.direccion }}</option>
-                      </select>
-                  </div>
-              </form>
-          </div>
+        
+        <div class="col-lg-3">
+            <div class="card border-0 card-shadow h-100">
+                <div class="card-header bg-white border-bottom-0 pt-4 px-4">
+                    <h6 class="fw-bold text-primary-nb mb-0"><i class="fas fa-cog me-2"></i>Configuración</h6>
+                </div>
+                <div class="card-body px-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Hijo</label>
+                        <select class="form-select bg-light border-0" v-model="selectedHijoId">
+                            <option :value="null">Selecciona...</option>
+                            <option v-for="h in hijos" :key="h.id" :value="h.id">{{ h.nombre }}</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Fecha de Entrega</label>
+                        <input type="date" class="form-control bg-light border-0" v-model="selectedDate" :min="new Date().toISOString().split('T')[0]">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted">Dirección (Opcional)</label>
+                        <select class="form-select bg-light border-0" v-model="selectedDireccionId">
+                            <option :value="null">Sin envío (Predeterminada)</option>
+                            <option v-for="d in direcciones" :key="d.id" :value="d.id">{{ d.etiqueta }}</option>
+                        </select>
+                    </div>
+                    
+                    <hr class="text-muted opacity-25">
+                    
+                    <h6 class="fw-bold small text-muted mb-3">En la lonchera ({{ selectedFoods.length }})</h6>
+                    <div class="selected-list overflow-auto pe-1" style="max-height: 300px;">
+                        <div v-if="selectedFoods.length === 0" class="text-center text-muted small py-3 border rounded border-dashed">
+                            <i class="fas fa-basket-shopping mb-1"></i><br>Cesta vacía
+                        </div>
+                        <div v-for="item in selectedFoods" :key="item.id" class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
+                            <div class="text-truncate me-2 small" style="max-width: 100px;">
+                                <span class="fw-bold d-block text-truncate">{{ item.nombre }}</span>
+                                <span class="text-muted" style="font-size: 0.7rem;">{{ formatCurrency(item.costo * item.cantidad) }}</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-1 bg-white rounded border px-1">
+                                <button class="btn btn-xs text-muted" @click="updateQuantity(item.id, -1)">-</button>
+                                <span class="small fw-bold mx-1" style="min-width: 15px; text-align: center;">{{ item.cantidad }}</span>
+                                <button class="btn btn-xs text-muted" @click="updateQuantity(item.id, 1)">+</button>
+                            </div>
+                            <button class="btn btn-xs text-danger ms-1" @click="removeFood(item.id)"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-          <div class="card p-4 card-shadow">
-              <div class="d-flex justify-content-between align-items-center mb-3">
-                  <h5 class="fw-bold mb-0">Catálogo ({{ filteredFoods.length }})</h5>
-              </div>
-              
-              <div class="row g-2 mb-3">
-                  <div class="col-md-7">
-                      <input type="text" class="form-control" placeholder="Buscar alimento..." v-model="searchTerm">
-                  </div>
-                  <div class="col-md-5">
-                      <select class="form-select" v-model="filterCategory">
-                          <option value="">Todas</option>
-                          <option v-for="cat in CATEGORIAS" :key="cat" :value="cat">{{ cat }}</option>
-                      </select>
-                  </div>
-              </div>
+        <div class="col-lg-6">
+            <div class="card border-0 card-shadow h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex gap-2 mb-4">
+                        <div class="input-group shadow-sm rounded-pill overflow-hidden bg-light">
+                            <span class="input-group-text bg-light border-0 ps-3"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" class="form-control bg-light border-0" placeholder="Buscar alimento..." v-model="searchTerm">
+                        </div>
+                        <select class="form-select border-0 bg-light shadow-sm rounded-pill w-auto" v-model="filterCategory" style="cursor: pointer;">
+                            <option value="">Todas</option>
+                            <option v-for="cat in CATEGORIAS" :key="cat" :value="cat">{{ cat }}</option>
+                        </select>
+                    </div>
 
-              <div id="foodsContainer" style="max-height: 400px; overflow-y: auto;">
-                  <p v-if="filteredFoods.length === 0" class="text-center text-muted">No se encontraron alimentos.</p>
-                  <FoodItemCard
-                      v-else
-                      v-for="food in filteredFoods"
-                      :key="food.id"
-                      :food="food"
-                      :formatCurrency="formatCurrency"
-                      @add-food="addFood"
-                  />
-              </div>
-          </div>
-      </div>
+                    <div class="row row-cols-2 row-cols-md-3 g-3 overflow-auto pe-1" style="max-height: 650px;">
+                        <div class="col" v-for="food in filteredFoods" :key="food.id">
+                            <div class="card h-100 border-0 shadow-sm food-card" @click="addFood(food.id)">
+                                <div class="position-relative">
+                                    <img :src="food.imagen_url || 'https://via.placeholder.com/150?text=Comida'" class="card-img-top rounded-top-4" style="height: 110px; object-fit: cover;">
+                                    <button class="btn btn-sm btn-light rounded-circle position-absolute bottom-0 end-0 m-2 shadow-sm text-primary fw-bold" 
+                                            style="width: 32px; height: 32px; padding: 0;"
+                                            @click.stop="addFood(food.id)">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="card-body p-2 text-center">
+                                    <h6 class="card-title small fw-bold text-truncate mb-1">{{ food.nombre }}</h6>
+                                    <p class="card-text small text-muted mb-0">{{ food.kcal }} kcal</p>
+                                    <p class="card-text small text-success fw-bold">{{ formatCurrency(food.costo) }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-if="filteredFoods.length === 0" class="col-12 text-center py-5 text-muted">
+                            No se encontraron alimentos.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-      <div class="col-lg-6">
-          <div class="card p-4 card-shadow mb-4">
-              <h5 class="fw-bold mb-3">Alimentos Seleccionados ({{ selectedFoods.length }})</h5>
-              <div id="selectedFoodsContainer" style="min-height: 150px; max-height: 400px; overflow-y: auto;">
-                  <p v-if="selectedFoods.length === 0" class="text-center text-muted py-4">
-                    <i class="fas fa-basket-shopping fa-2x mb-2 text-muted opacity-50 d-block"></i>
-                    Selecciona alimentos del catálogo o usa el <strong class="text-warning cursor-pointer" @click="quickBuildLunchbox">Armado Rápido</strong>
-                  </p>
-                  <SelectedFoodItem
-                      v-else
-                      v-for="food in selectedFoods"
-                      :key="food.id"
-                      :food="food"
-                      :formatCurrency="formatCurrency"
-                      @update-quantity="updateQuantity"
-                      @remove-food="removeFood"
-                  />
-              </div>
-          </div>
+        <div class="col-lg-3">
+            <div class="card border-0 card-shadow h-100 sticky-top" style="top: 20px;">
+                <div class="card-header bg-white border-bottom-0 pt-4 px-4 text-center">
+                    <h6 class="fw-bold text-dark mb-0">Resumen Nutricional</h6>
+                </div>
+                <div class="card-body px-4 d-flex flex-column">
+                    
+                    <div class="position-relative mx-auto mb-3" style="height: 140px; width: 140px;">
+                        <canvas id="nutritionChart"></canvas>
+                        <div class="position-absolute top-50 start-50 translate-middle text-center">
+                            <h4 class="fw-bold mb-0 text-success">{{ nutritionSummary.totalCalorias.toFixed(0) }}</h4>
+                            <small class="text-muted" style="font-size: 0.7rem;">kcal</small>
+                        </div>
+                    </div>
 
-          <div class="card p-4 card-shadow">
-              <h5 class="fw-bold mb-3">Resumen Nutricional y Costos</h5>
-              <div class="d-flex justify-content-between mb-2 border-bottom pb-2"><span>Calorías Totales:</span><strong id="totalCalorias">{{ nutritionSummary.totalCalorias.toFixed(1) }} kcal</strong></div>
-              <div class="d-flex justify-content-between mb-2 border-bottom pb-2"><span>Proteínas Totales:</span><strong id="totalProteinas">{{ nutritionSummary.totalProteinas.toFixed(1) }} g</strong></div>
-              <div class="d-flex justify-content-between mb-3 border-bottom pb-2"><span>Carbohidratos Totales:</span><strong id="totalCarbos">{{ nutritionSummary.totalCarbos.toFixed(1) }} g</strong></div>
-               <div class="d-flex justify-content-between mb-4"><span class="fw-bold fs-5">Costo Total Estimado:</span><strong id="totalCosto" class="fs-5 text-danger">{{ formatCurrency(nutritionSummary.totalCosto) }}</strong></div>
-              <div id="alertasRestriccion" class="mb-3">
-                  <div v-for="(alerta, index) in nutritionSummary.alertas" :key="index" :class="['alert', `alert-${alerta.type}`, 'p-2', 'mb-2']" role="alert"><i :class="['fas', alerta.type === 'danger' || alerta.type === 'warning' ? 'fa-exclamation-triangle' : 'fa-info-circle', 'me-1']"></i>{{ alerta.message }}</div>
-              </div>
-              <button class="btn btn-primary-nb w-100 py-2" @click="createLunchbox" :disabled="selectedFoods.length === 0 || !selectedHijoId || !selectedDate"><i class="fas fa-check me-2"></i> Crear Lonchera</button>
-          </div>
-      </div>
+                    <div class="row text-center mb-4 small">
+                        <div class="col-6 border-end">
+                            <span class="d-block text-muted">Proteína</span>
+                            <span class="fw-bold text-primary">{{ nutritionSummary.totalProteinas.toFixed(1) }}g</span>
+                        </div>
+                        <div class="col-6">
+                            <span class="d-block text-muted">Carbos</span>
+                            <span class="fw-bold text-warning">{{ nutritionSummary.totalCarbos.toFixed(1) }}g</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto bg-light p-3 rounded-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-muted small">Total Estimado</span>
+                            <h4 class="fw-bold text-dark mb-0">{{ formatCurrency(nutritionSummary.totalCosto) }}</h4>
+                        </div>
+                        
+                        <div v-if="nutritionSummary.alertas.length" class="mb-3">
+                            <div v-for="(a, i) in nutritionSummary.alertas" :key="i" :class="['alert', `alert-${a.type}`, 'p-2', 'small', 'mb-1']">
+                                <i class="fas fa-info-circle me-1"></i> {{ a.message }}
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary-nb w-100 rounded-pill fw-bold py-2 shadow-sm" 
+                                :disabled="selectedFoods.length === 0"
+                                @click="createLunchbox">
+                            Crear Lonchera
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
   </main>
 </template>
 
 <style scoped>
-#foodsContainer::-webkit-scrollbar, #selectedFoodsContainer::-webkit-scrollbar { width: 6px; }
-#foodsContainer::-webkit-scrollbar-thumb, #selectedFoodsContainer::-webkit-scrollbar-thumb { background-color: #ccc; border-radius: 3px; }
-.cursor-pointer { cursor: pointer; }
+.card-shadow { box-shadow: 0 4px 20px rgba(0,0,0,0.05); border-radius: 16px; }
+.food-card { cursor: pointer; transition: transform 0.2s; border-radius: 16px; background: #fff; }
+.food-card:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important; }
+.btn-xs { padding: 0 0.4rem; font-size: 0.8rem; line-height: 1.5; border: none; background: transparent; }
+.btn-xs:hover { color: var(--primary); }
+.border-dashed { border-style: dashed !important; }
+/* Scrollbars finas */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #e0e0e0; border-radius: 10px; }
 </style>
