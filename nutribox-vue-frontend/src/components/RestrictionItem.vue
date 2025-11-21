@@ -7,7 +7,7 @@
       
       <div class="flex-grow-1 overflow-hidden pe-2">
         <h6 class="mb-1 fw-bold text-dark text-truncate">
-          {{ restriction.tipo === 'alergia' ? 'Alergia' : 'Contiene Texto' }}
+          {{ restriction.tipo === 'alergia' ? 'Alergia Detectada' : 'Alimento Prohibido' }}
         </h6>
         <p class="mb-0 text-secondary small text-truncate fw-medium" :title="displayText">
           {{ displayText }}
@@ -15,7 +15,9 @@
       </div>
 
       <button class="btn btn-link text-danger p-2 delete-btn flex-shrink-0" @click="$emit('delete-restriction', restriction.id)" title="Eliminar">
-        <i class="fas fa-trash-alt bg-danger-subtle p-2 rounded-circle"></i>
+        <div class="bg-danger-subtle rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+            <i class="fas fa-trash-alt fa-xs"></i>
+        </div>
       </button>
     </div>
     <div :class="['position-absolute', 'top-0', 'start-0', 'h-100', typeColorBgClass]" style="width: 6px;"></div>
@@ -38,7 +40,7 @@ const displayText = computed(() => {
     if (props.restriction.tipo === 'alergia') {
         return props.restriction.alimento_nombre || 'Alimento desconocido';
     }
-    return `"${props.restriction.texto}"`;
+    return `Contiene: "${props.restriction.texto}"`;
 });
 
 const typeIconClass = computed(() => {
@@ -46,7 +48,7 @@ const typeIconClass = computed(() => {
 });
 
 const typeColorClass = computed(() => {
-    return props.restriction.tipo === 'alergia' ? 'text-danger bg-danger-subtle' : 'text-warning bg-warning-subtle';
+    return props.restriction.tipo === 'alergia' ? 'text-danger bg-danger-subtle' : 'text-warning text-dark bg-warning-subtle';
 });
 
 const typeColorBgClass = computed(() => {
@@ -57,20 +59,15 @@ const typeColorBgClass = computed(() => {
 <style scoped>
 .restriction-card {
     transition: transform 0.2s, box-shadow 0.2s;
-    border-radius: 12px;
+    border-radius: 16px;
+    background: white;
 }
 .restriction-card:hover {
     transform: translateY(-3px);
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
 }
-.delete-btn {
-    opacity: 0.8;
-    transition: opacity 0.2s, transform 0.2s;
-}
-.delete-btn:hover {
-    opacity: 1;
-    transform: scale(1.05);
-}
-.bg-danger-subtle { background-color: #f8d7da !important; }
-.bg-warning-subtle { background-color: #fff3cd !important; }
+.delete-btn { opacity: 0.7; transition: all 0.2s; }
+.delete-btn:hover { opacity: 1; transform: scale(1.1); }
+.bg-danger-subtle { background-color: #ffebe9 !important; }
+.bg-warning-subtle { background-color: #fff8e1 !important; }
 </style>
