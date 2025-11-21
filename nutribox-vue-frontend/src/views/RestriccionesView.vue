@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, onMounted, watch } from 'vue';
 import Swal from 'sweetalert2';
 import apiService from '@/services/api.service';
@@ -59,7 +59,22 @@ const loadRestrictions = async () => {
     
     try {
         Swal.showLoading();
-        currentRestrictions.value = await apiService.get('/restrictions?hijo_id=' + selectedHijoId.value);
+        const rawRestrictions = await apiService.get('/restrictions?hijo_id=' + selectedHijoId.value);
+        
+        // --- CORRECCIÓN: Cruzar ID con Nombre del Alimento ---
+        currentRestrictions.value = rawRestrictions.map(r => {
+            let nombreAlimento = null;
+            if (r.tipo === 'alergia' && r.alimento_id) {
+                const food = foods.value.find(f => f.id === r.alimento_id);
+                nombreAlimento = food ? food.nombre : 'Alimento Eliminado';
+            }
+            return {
+                ...r,
+                alimento_nombre: nombreAlimento // Pasamos el nombre resuelto al componente
+            };
+        });
+        // ---------------------------------------------------
+        
         Swal.close();
     } catch (error) {
         Swal.close();
@@ -69,32 +84,32 @@ const loadRestrictions = async () => {
 
 const showAddRestrictionModal = async () => {
     const foodOptions = foods.value.filter(f => f.activo).map(f => 
-        '<option value="' + f.id + '">' + f.nombre + '</option>'
+        `<option value="${f.id}">${f.nombre}</option>`
     ).join("");
 
     const swalHtml = 
-        '<select id="swal-tipo" class="form-select mb-3">' +
-            '<option value="alergia">Alergia (a un alimento especifico)</option>' +
-            '<option value="prohibido">Prohibido (match por texto)</option>' +
-        '</select>' +
-        '<div id="alimento-field" class="mb-3">' +
-            '<select id="swal-alimento" class="form-select">' +
-                '<option value="">Selecciona Alimento</option>' +
-                foodOptions +
-            '</select>' +
-        '</div>' +
-        '<div id="texto-field" class="mb-3" style="display: none;">' +
-            '<input id="swal-texto" class="form-control" placeholder="Ej: mani, gluten, colorante rojo">' +
-        '</div>';
+        `<select id="swal-tipo" class="form-select mb-3">
+            <option value="alergia">Alergia (a un alimento específico)</option>
+            <option value="prohibido">Prohibido (match por texto)</option>
+        </select>
+        <div id="alimento-field" class="mb-3">
+            <select id="swal-alimento" class="form-select">
+                <option value="">Selecciona Alimento</option>
+                ${foodOptions}
+            </select>
+        </div>
+        <div id="texto-field" class="mb-3" style="display: none;">
+            <input id="swal-texto" class="form-control" placeholder="Ej: maní, gluten, colorante rojo">
+        </div>`;
 
     const { value: formValues } = await Swal.fire({
-        title: "Agregar Restriccion",
+        title: "Agregar Restricción",
         html: swalHtml,
         focusConfirm: false,
         showCancelButton: true,
         confirmButtonColor: "#4CAF50",
         cancelButtonColor: "#DC3545",
-        confirmButtonText: "Guardar Restriccion",
+        confirmButtonText: "Guardar",
         preConfirm: () => {
             const tipo = document.getElementById("swal-tipo").value;
             const alimentoId = document.getElementById("swal-alimento").value;
@@ -105,7 +120,7 @@ const showAddRestrictionModal = async () => {
                 return false;
             }
             if (tipo === "prohibido" && !texto.trim()) {
-                Swal.showValidationMessage('El campo de texto es requerido para esta restriccion');
+                Swal.showValidationMessage('El campo de texto es requerido');
                 return false;
             }
             
@@ -140,25 +155,24 @@ const showAddRestrictionModal = async () => {
             Swal.showLoading();
             await apiService.post('/restrictions', formValues);
             Swal.close();
-            Swal.fire('Exito', 'Restriccion agregada correctamente', 'success');
+            Swal.fire('Éxito', 'Restricción agregada', 'success');
             await loadRestrictions();
         } catch (error) {
             Swal.close();
-            Swal.fire('Error', error.message || 'Error al agregar restriccion', 'error');
+            Swal.fire('Error', error.message || 'Error al agregar restricción', 'error');
         }
     }
 };
 
 const deleteRestriction = async (id) => {
     const result = await Swal.fire({
-        title: "Eliminar restriccion?",
-        text: "Esta restriccion sera eliminada permanentemente.",
+        title: "¿Eliminar restricción?",
+        text: "Se eliminará permanentemente.",
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#4CAF50',
         cancelButtonColor: '#DC3545',
-        confirmButtonText: 'Si, eliminar',
-        cancelButtonText: 'Cancelar'
+        confirmButtonText: 'Sí, eliminar'
     });
     
     if (result.isConfirmed) {
@@ -166,11 +180,11 @@ const deleteRestriction = async (id) => {
             Swal.showLoading();
             await apiService.delete('/restrictions/' + id);
             Swal.close();
-            Swal.fire('Exito', 'Restriccion eliminada', 'success');
+            Swal.fire('Éxito', 'Eliminada correctamente', 'success');
             await loadRestrictions();
         } catch (error) {
             Swal.close();
-            Swal.fire('Error', error.message || 'Error al eliminar restriccion', 'error');
+            Swal.fire('Error', error.message, 'error');
         }
     }
 };
@@ -186,15 +200,15 @@ onMounted(() => {
     <main class="flex-grow-1 p-4 bg-light">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
-                <h1 class="h3">Restricciones Alimentarias</h1>
+                <h1 class="h3 fw-bold">Restricciones Alimentarias</h1>
                 <p class="text-muted">Gestiona las alergias y alimentos prohibidos por cada hijo.</p>
             </div>
         </div>
 
         <div v-if="!isPremium" class="card p-5 text-center card-shadow">
             <i class="fas fa-lock text-warning mb-3" style="font-size: 48px;"></i>
-            <h3 class="h4">Funcion Premium</h3>
-            <p class="text-muted mb-4">La gestion de restricciones alimentarias es exclusiva del Plan Premium.</p>
+            <h3 class="h4">Función Premium</h3>
+            <p class="text-muted mb-4">Esta función es exclusiva del Plan Premium.</p>
         </div>
 
         <div v-else class="row g-4">
@@ -210,7 +224,7 @@ onMounted(() => {
                         @click="showAddRestrictionModal" 
                         :disabled="!selectedHijoId || isLoading"
                     >
-                        <i class="fas fa-plus me-1"></i> Agregar Restriccion
+                        <i class="fas fa-plus me-1"></i> Agregar Restricción
                     </button>
                 </div>
             </div>
@@ -221,11 +235,11 @@ onMounted(() => {
                     <div v-if="isLoading" class="text-center py-4">
                         <i class="fas fa-spinner fa-spin text-primary-nb me-2"></i> Cargando...
                     </div>
-                    <div v-else-if="!selectedHijoId" class="py-4">
-                        <p class="text-center text-muted">Selecciona un hijo para ver sus restricciones.</p>
+                    <div v-else-if="!selectedHijoId" class="py-4 text-center text-muted border rounded border-dashed">
+                        Selecciona un hijo para ver sus restricciones.
                     </div>
-                    <div v-else-if="currentRestrictions.length === 0" class="py-4">
-                        <p class="text-center text-muted">Este hijo no tiene restricciones registradas. Agrega la primera!</p>
+                    <div v-else-if="currentRestrictions.length === 0" class="py-4 text-center text-muted border rounded border-dashed">
+                        No hay restricciones registradas. ¡Agrega la primera!
                     </div>
                     <ul v-else class="list-group list-group-flush">
                         <RestrictionItem 
@@ -242,7 +256,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* Los estilos de Bootstrap y main.css manejan la apariencia */
-.sidebar { height: 100vh; }
-.nav-link.router-link-active, .nav-link.active { background-color: var(--primary) !important; color: white !important; }
+.card-shadow { box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+.border-dashed { border-style: dashed !important; }
 </style>

@@ -12,7 +12,7 @@ const foods = ref([]);
 const hijos = ref([]);
 const direcciones = ref([]);
 const selectedFoods = ref([]); 
-const restricciones = ref([]); 
+const restricciones = ref([]); // Variable correcta para restricciones
 
 const selectedHijoId = ref(null);
 const selectedDate = ref(new Date().toISOString().split("T")[0]); 
@@ -31,7 +31,6 @@ function formatCurrency(value) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(isNaN(num) ? 0 : num);
 }
 
-// --- NUEVO: Función para colores de categorías ---
 function getCategoryColor(cat) {
     const colors = {
         'Granos': 'bg-warning text-dark',
@@ -63,7 +62,7 @@ const loadInitialData = async () => {
             proteinas: Number(f.proteinas),
             carbos: Number(f.carbos),
             costo: Number(f.costo),
-            categoria: f.categoria || 'Otros' // Asegurar categoría
+            categoria: f.categoria || 'Otros' 
         }));
 
         hijos.value = childrenList;
@@ -142,12 +141,27 @@ const nutritionSummary = computed(() => {
         totalCosto += (food.costo || 0) * qty;
     });
 
+    // --- VALIDACIÓN DE RESTRICCIONES CORREGIDA ---
     if (selectedHijoId.value && restricciones.value.length > 0) {
+        
+        // 1. Alergias (ID exacto) - Rojo
         restricciones.value.filter(r => r.tipo === 'alergia').forEach(r => {
             if (selectedFoods.value.some(f => f.id === r.alimento_id)) {
                 const alimentoAlergico = foods.value.find(f => f.id === r.alimento_id)?.nombre || "Alimento prohibido";
-                alertas.push({ type: 'danger', message: `ALERGIA: Contiene ${alimentoAlergico}.` });
+                alertas.push({ type: 'danger', message: `¡ALERGIA!: Contiene ${alimentoAlergico}.` });
             }
+        });
+
+        // 2. Prohibidos (Texto contiene) - Amarillo
+        // Esta es la parte que faltaba
+        const prohibidos = restricciones.value.filter(r => r.tipo === 'prohibido' && r.texto);
+        
+        selectedFoods.value.forEach(food => {
+            prohibidos.forEach(p => {
+                if (food.nombre.toLowerCase().includes(p.texto.toLowerCase())) {
+                    alertas.push({ type: 'warning', message: `Restricción: "${food.nombre}" contiene "${p.texto}".` });
+                }
+            });
         });
     }
     
@@ -219,6 +233,13 @@ const quickBuildLunchbox = async () => {
 
 const createLunchbox = async () => {
     if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0) { Swal.fire("Incompleto", "Selecciona hijo, fecha y alimentos.", "warning"); return; }
+    
+    // Bloqueo si hay alergia crítica
+    if (nutritionSummary.value.alertas.some(a => a.type === 'danger')) {
+         Swal.fire('¡Peligro!', 'No puedes crear la lonchera porque contiene alimentos que causan alergia.', 'error');
+         return;
+    }
+
     try {
         Swal.fire({ title: 'Guardando...', didOpen: () => Swal.showLoading() });
         const newLb = await apiService.post('/lunchboxes', { hijo_id: selectedHijoId.value, fecha: selectedDate.value, direccion_id: selectedDireccionId.value });
