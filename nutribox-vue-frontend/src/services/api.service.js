@@ -17,7 +17,7 @@ const getHeaders = (isFormData = false) => {
 const handleResponse = async (response) => {
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({ detail: response.statusText }));
-    throw new Error(errorData.detail || 'Error en la peticion');
+    throw new Error(errorData.detail || 'Error en la petición');
   }
   if (response.status === 204) {
     return {};
@@ -110,12 +110,24 @@ const apiService = {
   addItemToLunchbox: (lunchboxId, data) => apiService.post(`/lunchboxes/${lunchboxId}/items`, data),
   deleteLunchbox: (id) => apiService.delete(`/lunchboxes/${id}`),
   
-  // Hijos y Direcciones
+  // Hijos (Aquí estaban faltando createChild y updateChild)
   getChildren: (uid) => apiService.get(`/children?usuario_id=${uid}`),
-  getAddresses: (uid) => apiService.get(`/addresses?usuario_id=${uid}`),
-  getRestrictions: (hid) => apiService.get(`/restrictions?hijo_id=${hid}`),
+  createChild: (data) => apiService.post('/children', data),
+  updateChild: (id, data) => apiService.patch(`/children/${id}`, data),
+  deleteChild: (id) => apiService.delete(`/children/${id}`),
 
-  // --- NUEVO: RECOMENDACIÓN ---
+  // Direcciones
+  getAddresses: (uid) => apiService.get(`/addresses?usuario_id=${uid}`),
+  createAddress: (data) => apiService.post('/addresses', data),
+  updateAddress: (id, data) => apiService.patch(`/addresses/${id}`, data),
+  deleteAddress: (id) => apiService.delete(`/addresses/${id}`),
+
+  // Restricciones
+  getRestrictions: (hid) => apiService.get(`/restrictions?hijo_id=${hid}`),
+  createRestriction: (data) => apiService.post('/restrictions', data),
+  deleteRestriction: (id) => apiService.delete(`/restrictions/${id}`),
+
+  // Recomendación
   recommendLunchbox: (hijoId, presupuesto) => apiService.post('/lunchboxes/recommend', {
       hijo_id: hijoId,
       presupuesto_maximo: presupuesto
