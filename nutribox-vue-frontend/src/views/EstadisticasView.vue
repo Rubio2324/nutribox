@@ -12,10 +12,16 @@ const hijos = ref([]);
 const selectedHijoId = ref(null);
 const isLoading = ref(false);
 const isLoadingData = ref(false);
+const statsData = ref(null); // Guardamos los datos puros aquí
 
 const basicStats = ref({ avg_kcal: 0, avg_proteinas: 0, avg_carbos: 0 });
 
 let chartInstances = []; 
+
+// Función auxiliar de formato
+function formatCurrency(value) {
+    return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(value);
+}
 
 async function loadHijos() {
   isLoadingData.value = true;
@@ -32,24 +38,30 @@ async function loadHijos() {
 async function fetchAndRenderStats() {
   if (!selectedHijoId.value || !canViewAdvanced) return;
   isLoading.value = true;
+  statsData.value = null; // Reset datos
+
   try {
     const stats = await apiService.get('/children/' + selectedHijoId.value + '/statistics');
-    
-    // Debug: Verificar si llegan datos
-    console.log("Datos recibidos:", stats); 
-    
-    if (stats.consumo_diario.length === 0) {
-        Swal.fire('Sin datos', 'No se encontraron loncheras confirmadas en los últimos 30 días.', 'info');
+    console.log("Estadísticas recibidas:", stats);
+
+    if (!stats.consumo_diario || stats.consumo_diario.length === 0) {
+        Swal.fire('Sin datos recientes', 'No hay loncheras CONFIRMADAS en los últimos 30 días.', 'info');
         isLoading.value = false;
         return;
     }
 
+    statsData.value = stats; // Guardar datos para la tabla
     await nextTick(); 
-    renderCharts(stats);
+    
+    // Pequeño retardo para asegurar que el canvas existe en el DOM
+    setTimeout(() => {
+        renderCharts(stats);
+    }, 100);
+
     isLoading.value = false;
   } catch (error) {
     isLoading.value = false;
-    Swal.fire('Error', error.message, 'error');
+    Swal.fire('Error', error.message || 'Error al cargar estadísticas', 'error');
   }
 }
 
@@ -76,16 +88,23 @@ onMounted(() => {
 });
 
 const renderCharts = (stats) => {
+    // Verificar si Chart.js está cargado
+    if (typeof Chart === 'undefined') {
+        console.error("Chart.js no está cargado. Revise index.html");
+        Swal.fire("Error Técnico", "La librería de gráficos no cargó correctamente. Recarga la página.", "error");
+        return;
+    }
+
     // Limpiar gráficos anteriores
     chartInstances.forEach(chart => chart.destroy());
     chartInstances = [];
 
-    const dates = stats.consumo_diario.map(d => d.fecha.slice(5)); 
+    const dates = stats.consumo_diario.map(d => d.fecha.slice(5)); // MM-DD
 
     // 1. TENDENCIA CALÓRICA
-    const ctxCal = document.getElementById('chartCalories')?.getContext('2d');
-    if (ctxCal) {
-        chartInstances.push(new Chart(ctxCal, {
+    const canvasCal = document.getElementById('chartCalories');
+    if (canvasCal) {
+        chartInstances.push(new Chart(canvasCal, {
             type: 'line',
             data: {
                 labels: dates,
@@ -96,18 +115,18 @@ const renderCharts = (stats) => {
                     backgroundColor: 'rgba(76, 175, 80, 0.2)',
                     tension: 0.3,
                     fill: true,
-                    pointRadius: 6, // <-- IMPORTANTE: Puntos grandes para que se vean si hay pocos datos
-                    pointHoverRadius: 8
+                    pointRadius: 6,
+                    pointBackgroundColor: '#4CAF50'
                 }]
             },
-            options: { responsive: true, plugins: { legend: { position: 'top' } } }
+            options: { responsive: true, maintainAspectRatio: false }
         }));
     }
 
     // 2. MACROS
-    const ctxMacro = document.getElementById('chartMacros')?.getContext('2d');
-    if (ctxMacro) {
-        chartInstances.push(new Chart(ctxMacro, {
+    const canvasMacro = document.getElementById('chartMacros');
+    if (canvasMacro) {
+        chartInstances.push(new Chart(canvasMacro, {
             type: 'doughnut',
             data: {
                 labels: ['Proteínas', 'Carbohidratos'],
@@ -115,14 +134,15 @@ const renderCharts = (stats) => {
                     data: [stats.macro_porcentajes.proteinas_pct, stats.macro_porcentajes.carbos_pct],
                     backgroundColor: ['#2196F3', '#FF9800']
                 }]
-            }
+            },
+            options: { responsive: true, maintainAspectRatio: false }
         }));
     }
 
     // 3. COSTOS
-    const ctxCost = document.getElementById('chartCost')?.getContext('2d');
-    if (ctxCost) {
-        chartInstances.push(new Chart(ctxCost, {
+    const canvasCost = document.getElementById('chartCost');
+    if (canvasCost) {
+        chartInstances.push(new Chart(canvasCost, {
             type: 'bar',
             data: {
                 labels: dates,
@@ -133,7 +153,7 @@ const renderCharts = (stats) => {
                     borderRadius: 4
                 }]
             },
-            options: { scales: { y: { beginAtZero: true } } }
+            options: { responsive: true, maintainAspectRatio: false }
         }));
     }
 };
@@ -157,25 +177,61 @@ const renderCharts = (stats) => {
 
             <div v-if="isLoading" class="text-center py-5"><i class="fas fa-spinner fa-spin fa-2x text-primary-nb"></i></div>
             
-            <div v-else-if="selectedHijoId" class="row g-4">
+            <div v-else-if="selectedHijoId && statsData" class="row g-4">
+                
                 <div class="col-lg-8">
-                    <div class="card p-4 card-shadow h-100">
-                        <h5 class="fw-bold mb-3 text-success"><i class="fas fa-chart-line me-2"></i>Tendencia Calórica (30 días)</h5>
-                        <canvas id="chartCalories" height="200"></canvas>
+                    <div class="card p-4 card-shadow" style="height: 350px;">
+                        <h5 class="fw-bold mb-3 text-success"><i class="fas fa-chart-line me-2"></i>Tendencia Calórica</h5>
+                        <div style="position: relative; height: 100%; width: 100%;">
+                            <canvas id="chartCalories"></canvas>
+                        </div>
                     </div>
                 </div>
                 <div class="col-lg-4">
-                    <div class="card p-4 card-shadow h-100">
-                        <h5 class="fw-bold mb-3 text-primary-nb"><i class="fas fa-chart-pie me-2"></i>Balance de Macros</h5>
-                        <canvas id="chartMacros" height="200"></canvas>
+                    <div class="card p-4 card-shadow" style="height: 350px;">
+                        <h5 class="fw-bold mb-3 text-primary-nb"><i class="fas fa-chart-pie me-2"></i>Macros</h5>
+                        <div style="position: relative; height: 100%; width: 100%;">
+                            <canvas id="chartMacros"></canvas>
+                        </div>
                     </div>
                 </div>
                 <div class="col-12">
-                    <div class="card p-4 card-shadow">
+                    <div class="card p-4 card-shadow" style="height: 300px;">
                         <h5 class="fw-bold mb-3 text-warning text-dark"><i class="fas fa-coins me-2"></i>Historial de Gastos</h5>
-                        <canvas id="chartCost" height="100"></canvas>
+                        <div style="position: relative; height: 100%; width: 100%;">
+                            <canvas id="chartCost"></canvas>
+                        </div>
                     </div>
                 </div>
+
+                <div class="col-12">
+                    <div class="card p-4 card-shadow">
+                        <h5 class="fw-bold mb-3">Detalle Diario</h5>
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Calorías</th>
+                                        <th>Proteínas</th>
+                                        <th>Carbohidratos</th>
+                                        <th>Costo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="dia in statsData.consumo_diario" :key="dia.fecha">
+                                        <td>{{ dia.fecha }}</td>
+                                        <td>{{ dia.calorias }} kcal</td>
+                                        <td>{{ dia.proteinas }} g</td>
+                                        <td>{{ dia.carbos }} g</td>
+                                        <td>{{ formatCurrency(dia.costo) }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
             </div>
 
             <div v-else class="text-center p-5 text-muted">
