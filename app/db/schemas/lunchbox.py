@@ -1,6 +1,7 @@
-from pydantic import BaseModel
+﻿from pydantic import BaseModel
 from datetime import date
 from app.db.schemas.common import ORMModel
+from app.db.schemas.food import AlimentoRead
 
 class LoncheraCreate(BaseModel):
     hijo_id: int
@@ -32,3 +33,8 @@ class LoncheraItemRead(ORMModel):
     lonchera_id: int
     alimento_id: int
     cantidad: float
+
+# --- NUEVO: Schema para pedir recomendación ---
+class RecommendationRequest(BaseModel):
+    hijo_id: int
+    presupuesto_maximo: float

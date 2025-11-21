@@ -83,10 +83,14 @@ const apiService = {
   updateUser: (id, data) => apiService.patch(`/users/${id}`, data),
   getMemberships: () => apiService.get('/users/membresias/list'),
   deleteUserHard: (id) => apiService.delete(`/users/${id}/force`),
+  getUserDetail: (id) => apiService.get(`/users/${id}/detail`),
 
   // Alimentos
   getFoods: (active = 'all') => apiService.get(`/foods?only_active=${active}`),
   deleteFoodHard: (id) => apiService.delete(`/foods/${id}/force`),
+  createFood: (data) => apiService.post('/foods', data),
+  updateFood: (id, data) => apiService.patch(`/foods/${id}`, data),
+  deleteFood: (id) => apiService.delete(`/foods/${id}`), // soft
 
   // Menús
   getMenus: () => apiService.get('/menus-predeterminados'),
@@ -97,11 +101,25 @@ const apiService = {
   addMenuItem: (menuId, data) => apiService.post(`/menus-predeterminados/${menuId}/items`, data),
   removeMenuItem: (menuId, alimentoId) => apiService.delete(`/menus-predeterminados/${menuId}/items/${alimentoId}`),
 
-  // Loncheras (Pedidos Admin)
+  // Loncheras
   getAdminLunchboxes: (status = null) => {
       const url = status ? `/lunchboxes/admin/all?status=${status}` : `/lunchboxes/admin/all`;
       return apiService.get(url);
   },
+  createLunchbox: (data) => apiService.post('/lunchboxes', data),
+  addItemToLunchbox: (lunchboxId, data) => apiService.post(`/lunchboxes/${lunchboxId}/items`, data),
+  deleteLunchbox: (id) => apiService.delete(`/lunchboxes/${id}`),
+  
+  // Hijos y Direcciones
+  getChildren: (uid) => apiService.get(`/children?usuario_id=${uid}`),
+  getAddresses: (uid) => apiService.get(`/addresses?usuario_id=${uid}`),
+  getRestrictions: (hid) => apiService.get(`/restrictions?hijo_id=${hid}`),
+
+  // --- NUEVO: RECOMENDACIÓN ---
+  recommendLunchbox: (hijoId, presupuesto) => apiService.post('/lunchboxes/recommend', {
+      hijo_id: hijoId,
+      presupuesto_maximo: presupuesto
+  }),
 };
 
 export default apiService;

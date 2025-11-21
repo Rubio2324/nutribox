@@ -20,7 +20,7 @@ const selectedHijoId = ref(null);
 const selectedDate = ref(new Date().toISOString().split("T")[0]); 
 const selectedDireccionId = ref(null);
 const searchTerm = ref(''); 
-const filterCategory = ref(''); // <--- NUEVO FILTRO
+const filterCategory = ref(''); 
 
 const router = useRouter();
 const route = useRoute(); 
@@ -109,20 +109,65 @@ const nutritionSummary = computed(() => {
     return summary;
 });
 
-// --- Filtrar Catálogo de Alimentos (ACTUALIZADO) ---
 const filteredFoods = computed(() => {
     let filtered = foods.value;
-    
     if (searchTerm.value) {
         filtered = filtered.filter(f => f.nombre.toLowerCase().includes(searchTerm.value.toLowerCase()));
     }
-    
     if (filterCategory.value) {
         filtered = filtered.filter(f => f.categoria === filterCategory.value);
     }
-    
     return filtered;
 });
+
+// --- FUNCIÓN DE ARMADO RÁPIDO ---
+const quickBuildLunchbox = async () => {
+    if (!selectedHijoId.value) {
+        Swal.fire('Atención', 'Selecciona un hijo primero para poder verificar sus restricciones.', 'warning');
+        return;
+    }
+
+    const { value: budget } = await Swal.fire({
+        title: 'Armado Rápido Inteligente',
+        text: 'Ingresa tu presupuesto máximo para esta lonchera:',
+        input: 'number',
+        inputLabel: 'Presupuesto (COP)',
+        inputPlaceholder: 'Ej: 15000',
+        inputValue: 15000,
+        showCancelButton: true,
+        confirmButtonText: 'Recomendar',
+        confirmButtonColor: '#FF9800',
+        inputValidator: (value) => {
+            if (!value || value <= 0) return 'Ingresa un valor válido mayor a 0';
+        }
+    });
+
+    if (budget) {
+        try {
+            Swal.fire({ title: 'Buscando la mejor combinación...', didOpen: () => Swal.showLoading() });
+            
+            // Llamada a la API de recomendación
+            const recommendedFoods = await apiService.recommendLunchbox(selectedHijoId.value, parseFloat(budget));
+            
+            // Limpiar selección actual y agregar recomendados
+            selectedFoods.value = [];
+            recommendedFoods.forEach(food => {
+                selectedFoods.value.push({ ...food, cantidad: 1 });
+            });
+            
+            Swal.close();
+            Swal.fire({
+                title: '¡Recomendación Lista!',
+                text: `Hemos seleccionado ${recommendedFoods.length} alimentos balanceados dentro de tu presupuesto.`,
+                icon: 'success',
+                timer: 2000
+            });
+
+        } catch (error) {
+            Swal.fire('Ups', error.message || 'No encontramos una combinación perfecta para ese presupuesto.', 'error');
+        }
+    }
+};
 
 const createLunchbox = async () => {
     if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0) { Swal.fire("Error", "Faltan datos.", "warning"); return; }
@@ -144,9 +189,14 @@ onMounted(() => { loadInitialData(); });
 
 <template>
   <main class="flex-grow-1 p-4 bg-light">
-    <div class="dashboard-header mb-4">
-        <h1 class="h3">Crear Nueva Lonchera</h1>
-        <p class="text-muted">Selecciona los alimentos y asigna la entrega (Plan: {{ userData?.membresia?.tipo }})</p>
+    <div class="dashboard-header mb-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="h3">Crear Nueva Lonchera</h1>
+            <p class="text-muted mb-0">Selecciona los alimentos y asigna la entrega (Plan: {{ userData?.membresia?.tipo }})</p>
+        </div>
+        <button class="btn btn-warning shadow-sm text-dark fw-bold" @click="quickBuildLunchbox">
+            <i class="fas fa-magic me-2"></i> Armado Rápido
+        </button>
     </div>
 
     <div v-if="isLoading" class="text-center p-5">
@@ -215,7 +265,10 @@ onMounted(() => { loadInitialData(); });
           <div class="card p-4 card-shadow mb-4">
               <h5 class="fw-bold mb-3">Alimentos Seleccionados ({{ selectedFoods.length }})</h5>
               <div id="selectedFoodsContainer" style="min-height: 150px; max-height: 400px; overflow-y: auto;">
-                  <p v-if="selectedFoods.length === 0" class="text-center text-muted">No hay alimentos seleccionados</p>
+                  <p v-if="selectedFoods.length === 0" class="text-center text-muted py-4">
+                    <i class="fas fa-basket-shopping fa-2x mb-2 text-muted opacity-50 d-block"></i>
+                    Selecciona alimentos del catálogo o usa el <strong class="text-warning cursor-pointer" @click="quickBuildLunchbox">Armado Rápido</strong>
+                  </p>
                   <SelectedFoodItem
                       v-else
                       v-for="food in selectedFoods"
@@ -247,4 +300,5 @@ onMounted(() => { loadInitialData(); });
 <style scoped>
 #foodsContainer::-webkit-scrollbar, #selectedFoodsContainer::-webkit-scrollbar { width: 6px; }
 #foodsContainer::-webkit-scrollbar-thumb, #selectedFoodsContainer::-webkit-scrollbar-thumb { background-color: #ccc; border-radius: 3px; }
+.cursor-pointer { cursor: pointer; }
 </style>
