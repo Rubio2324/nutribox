@@ -142,7 +142,6 @@ const nutritionSummary = computed(() => {
     });
 
     if (selectedHijoId.value && restricciones.value.length > 0) {
-        // 1. Alergias (ID exacto) - Rojo
         restricciones.value.filter(r => r.tipo === 'alergia').forEach(r => {
             if (selectedFoods.value.some(f => f.id === r.alimento_id)) {
                 const alimentoAlergico = foods.value.find(f => f.id === r.alimento_id)?.nombre || "Alimento prohibido";
@@ -150,7 +149,6 @@ const nutritionSummary = computed(() => {
             }
         });
 
-        // 2. Prohibidos (Texto contiene) - Amarillo
         const prohibidos = restricciones.value.filter(r => r.tipo === 'prohibido' && r.texto);
         selectedFoods.value.forEach(food => {
             prohibidos.forEach(p => {
@@ -228,42 +226,26 @@ const quickBuildLunchbox = async () => {
 };
 
 const createLunchbox = async () => {
-    // Validaciones básicas
-    if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0) {
-        Swal.fire("Incompleto", "Selecciona hijo, fecha y alimentos.", "warning");
-        return;
-    }
+    if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0) { Swal.fire("Incompleto", "Selecciona hijo, fecha y alimentos.", "warning"); return; }
     
-    // --- VALIDACIÓN DE ALERGIAS CRÍTICAS (MODIFICADA) ---
     const dangerAlerts = nutritionSummary.value.alertas.filter(a => a.type === 'danger');
     if (dangerAlerts.length > 0) {
-        // Preparamos el mensaje con los alérgenos detectados
         const allergensList = dangerAlerts.map(a => `• ${a.message.replace('¡ALERGIA!: ', '')}`).join('<br>');
-        
-        // Mostramos el diálogo de confirmación de riesgo
         const result = await Swal.fire({
             title: '¡PELIGRO DE ALERGIA!',
             html: `Esta lonchera contiene alimentos prohibidos para este hijo:<br><br><strong>${allergensList}</strong><br><br>Si decides continuar, es bajo tu <strong>absoluta responsabilidad</strong>. ¿Deseas proceder de todas formas?`,
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#d33', // Rojo para el botón de confirmar riesgo
+            confirmButtonColor: '#d33',
             cancelButtonColor: '#3085d6',
             confirmButtonText: 'Sí, acepto el riesgo',
             cancelButtonText: 'No, cancelar',
-            focusCancel: true, // Enfocar el botón de cancelar por seguridad
-            customClass: {
-                popup: 'rounded-4'
-            }
+            focusCancel: true,
+            customClass: { popup: 'rounded-4' }
         });
-
-        // Si el usuario cancela o cierra, detenemos la creación.
-        if (!result.isConfirmed) {
-            return;
-        }
-        // Si confirma, el código sigue hacia abajo (creación).
+        if (!result.isConfirmed) return;
     }
 
-    // --- Proceso de Creación ---
     try {
         Swal.fire({ title: 'Guardando...', didOpen: () => Swal.showLoading() });
         const newLb = await apiService.post('/lunchboxes', { hijo_id: selectedHijoId.value, fecha: selectedDate.value, direccion_id: selectedDireccionId.value });
@@ -388,11 +370,11 @@ onMounted(() => { loadInitialData(); });
         </div>
 
         <div class="col-lg-3">
-            <div class="card border-0 card-shadow h-100 sticky-top" style="top: 20px;">
+            <div class="card border-0 card-shadow sticky-top" style="top: 20px;">
                 <div class="card-header bg-white border-bottom-0 pt-4 px-4 text-center">
                     <h6 class="fw-bold text-dark mb-0">Resumen Nutricional</h6>
                 </div>
-                <div class="card-body px-4 d-flex flex-column">
+                <div class="card-body px-4">
                     
                     <div class="position-relative mx-auto mb-3" style="height: 140px; width: 140px;">
                         <canvas id="nutritionChart"></canvas>
@@ -413,7 +395,7 @@ onMounted(() => { loadInitialData(); });
                         </div>
                     </div>
 
-                    <div class="mt-auto bg-light p-3 rounded-4">
+                    <div class="mt-4 bg-light p-3 rounded-4">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <span class="text-muted small">Total Estimado</span>
                             <h4 class="fw-bold text-dark mb-0">{{ formatCurrency(nutritionSummary.totalCosto) }}</h4>
