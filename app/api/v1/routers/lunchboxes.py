@@ -23,12 +23,13 @@ def list_all_lunchboxes_admin(
     admin_user: Usuario = Depends(require_admin)
 ):
     """
-    Lista todas las loncheras del sistema con detalles del padre y el hijo.
+    Lista todas las loncheras del sistema con detalles del padre, hijo y direccion.
     """
-    # Query optimizada cargando relaciones
+    # Query optimizada cargando relaciones (INCLUYENDO DIRECCION)
     query = select(Lonchera).options(
         joinedload(Lonchera.items).joinedload(LoncheraAlimento.alimento),
-        joinedload(Lonchera.hijo).joinedload(Hijo.padre)
+        joinedload(Lonchera.hijo).joinedload(Hijo.padre),
+        joinedload(Lonchera.direccion) # <--- AGREGADO
     )
     
     # Filtro por estado si se envía (ej: "Confirmada")
@@ -52,6 +53,11 @@ def list_all_lunchboxes_admin(
         padre_email = l.hijo.padre.email if l.hijo and l.hijo.padre else "-"
         hijo_nombre = l.hijo.nombre if l.hijo else "Hijo Eliminado"
 
+        # Formatear Dirección
+        direccion_str = "Sin dirección asignada"
+        if l.direccion:
+            direccion_str = f"{l.direccion.etiqueta}: {l.direccion.direccion} ({l.direccion.ciudad})"
+
         results.append({
             "id": l.id,
             "fecha": l.fecha,
@@ -61,6 +67,7 @@ def list_all_lunchboxes_admin(
             "hijo_nombre": hijo_nombre,
             "total_items": total_items,
             "costo_total": costo_total,
+            "direccion_entrega": direccion_str, # <--- NUEVO CAMPO
             "items_detalle": [f"{int(i.cantidad)}x {i.alimento.nombre}" for i in l.items]
         })
         

@@ -348,6 +348,7 @@ const showOrderDetail = (order) => {
             <div class="text-start">
                 <p><strong>Cliente:</strong> ${order.padre_nombre}</p>
                 <p><strong>Hijo:</strong> ${order.hijo_nombre}</p>
+                <p class="alert alert-info p-1"><small><i class="fas fa-map-marker-alt"></i> <strong>Dirección:</strong> ${order.direccion_entrega}</small></p>
                 <hr>
                 <ul>${itemsHtml}</ul>
                 <p class="text-end"><strong>Total: ${formatCurrency(order.costo_total)}</strong></p>
@@ -521,18 +522,19 @@ onMounted(async () => {
 
           <div class="table-responsive">
               <table class="table table-hover align-middle">
-                  <thead class="table-light"><tr><th>Fecha Entrega</th><th>Cliente (Padre)</th><th>Para (Hijo)</th><th>Estado</th><th>Resumen</th><th>Total</th><th>Acción</th></tr></thead>
+                  <thead class="table-light"><tr><th>Fecha Entrega</th><th>Cliente (Padre)</th><th>Para (Hijo)</th><th>Dirección</th><th>Estado</th><th>Resumen</th><th>Total</th><th>Acción</th></tr></thead>
                   <tbody>
                       <tr v-for="order in filteredOrders" :key="order.id">
                           <td>{{ formatDate(order.fecha) }}</td>
                           <td><div class="fw-bold">{{ order.padre_nombre }}</div><small class="text-muted">{{ order.padre_email }}</small></td>
                           <td><span class="badge bg-light text-dark border">{{ order.hijo_nombre }}</span></td>
+                          <td><small class="text-muted">{{ order.direccion_entrega }}</small></td>
                           <td><span :class="['badge', order.estado === 'Confirmada' ? 'bg-success' : 'bg-warning text-dark']">{{ order.estado }}</span></td>
                           <td>{{ order.total_items }} items</td>
                           <td class="fw-bold text-success">{{ formatCurrency(order.costo_total) }}</td>
                           <td><button class="btn btn-sm btn-outline-info" @click="showOrderDetail(order)"><i class="fas fa-receipt"></i></button></td>
                       </tr>
-                      <tr v-if="filteredOrders.length === 0"><td colspan="7" class="text-center text-muted p-4">No se encontraron pedidos con estos filtros.</td></tr>
+                      <tr v-if="filteredOrders.length === 0"><td colspan="8" class="text-center text-muted p-4">No se encontraron pedidos con estos filtros.</td></tr>
                   </tbody>
               </table>
           </div>
