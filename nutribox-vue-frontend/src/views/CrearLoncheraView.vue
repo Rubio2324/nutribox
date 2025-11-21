@@ -12,7 +12,7 @@ const foods = ref([]);
 const hijos = ref([]);
 const direcciones = ref([]);
 const selectedFoods = ref([]); 
-const restricciones = ref([]); // Variable correcta para restricciones
+const restricciones = ref([]); 
 
 const selectedHijoId = ref(null);
 const selectedDate = ref(new Date().toISOString().split("T")[0]); 
@@ -141,9 +141,7 @@ const nutritionSummary = computed(() => {
         totalCosto += (food.costo || 0) * qty;
     });
 
-    // --- VALIDACIÓN DE RESTRICCIONES CORREGIDA ---
     if (selectedHijoId.value && restricciones.value.length > 0) {
-        
         // 1. Alergias (ID exacto) - Rojo
         restricciones.value.filter(r => r.tipo === 'alergia').forEach(r => {
             if (selectedFoods.value.some(f => f.id === r.alimento_id)) {
@@ -153,9 +151,7 @@ const nutritionSummary = computed(() => {
         });
 
         // 2. Prohibidos (Texto contiene) - Amarillo
-        // Esta es la parte que faltaba
         const prohibidos = restricciones.value.filter(r => r.tipo === 'prohibido' && r.texto);
-        
         selectedFoods.value.forEach(food => {
             prohibidos.forEach(p => {
                 if (food.nombre.toLowerCase().includes(p.texto.toLowerCase())) {
@@ -232,14 +228,42 @@ const quickBuildLunchbox = async () => {
 };
 
 const createLunchbox = async () => {
-    if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0) { Swal.fire("Incompleto", "Selecciona hijo, fecha y alimentos.", "warning"); return; }
+    // Validaciones básicas
+    if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0) {
+        Swal.fire("Incompleto", "Selecciona hijo, fecha y alimentos.", "warning");
+        return;
+    }
     
-    // Bloqueo si hay alergia crítica
-    if (nutritionSummary.value.alertas.some(a => a.type === 'danger')) {
-         Swal.fire('¡Peligro!', 'No puedes crear la lonchera porque contiene alimentos que causan alergia.', 'error');
-         return;
+    // --- VALIDACIÓN DE ALERGIAS CRÍTICAS (MODIFICADA) ---
+    const dangerAlerts = nutritionSummary.value.alertas.filter(a => a.type === 'danger');
+    if (dangerAlerts.length > 0) {
+        // Preparamos el mensaje con los alérgenos detectados
+        const allergensList = dangerAlerts.map(a => `• ${a.message.replace('¡ALERGIA!: ', '')}`).join('<br>');
+        
+        // Mostramos el diálogo de confirmación de riesgo
+        const result = await Swal.fire({
+            title: '¡PELIGRO DE ALERGIA!',
+            html: `Esta lonchera contiene alimentos prohibidos para este hijo:<br><br><strong>${allergensList}</strong><br><br>Si decides continuar, es bajo tu <strong>absoluta responsabilidad</strong>. ¿Deseas proceder de todas formas?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33', // Rojo para el botón de confirmar riesgo
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Sí, acepto el riesgo',
+            cancelButtonText: 'No, cancelar',
+            focusCancel: true, // Enfocar el botón de cancelar por seguridad
+            customClass: {
+                popup: 'rounded-4'
+            }
+        });
+
+        // Si el usuario cancela o cierra, detenemos la creación.
+        if (!result.isConfirmed) {
+            return;
+        }
+        // Si confirma, el código sigue hacia abajo (creación).
     }
 
+    // --- Proceso de Creación ---
     try {
         Swal.fire({ title: 'Guardando...', didOpen: () => Swal.showLoading() });
         const newLb = await apiService.post('/lunchboxes', { hijo_id: selectedHijoId.value, fecha: selectedDate.value, direccion_id: selectedDireccionId.value });
