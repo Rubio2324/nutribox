@@ -12,7 +12,7 @@ const hijos = ref([]);
 const selectedHijoId = ref(null);
 const isLoading = ref(false);
 const isLoadingData = ref(false);
-const statsData = ref(null); // Guardamos los datos puros aquí
+const statsData = ref(null); 
 
 const basicStats = ref({ avg_kcal: 0, avg_proteinas: 0, avg_carbos: 0 });
 
@@ -38,22 +38,20 @@ async function loadHijos() {
 async function fetchAndRenderStats() {
   if (!selectedHijoId.value || !canViewAdvanced) return;
   isLoading.value = true;
-  statsData.value = null; // Reset datos
+  statsData.value = null; 
 
   try {
     const stats = await apiService.get('/children/' + selectedHijoId.value + '/statistics');
-    console.log("Estadísticas recibidas:", stats);
-
+    
     if (!stats.consumo_diario || stats.consumo_diario.length === 0) {
         Swal.fire('Sin datos recientes', 'No hay loncheras CONFIRMADAS en los últimos 30 días.', 'info');
         isLoading.value = false;
         return;
     }
 
-    statsData.value = stats; // Guardar datos para la tabla
+    statsData.value = stats; 
     await nextTick(); 
     
-    // Pequeño retardo para asegurar que el canvas existe en el DOM
     setTimeout(() => {
         renderCharts(stats);
     }, 100);
@@ -88,20 +86,14 @@ onMounted(() => {
 });
 
 const renderCharts = (stats) => {
-    // Verificar si Chart.js está cargado
-    if (typeof Chart === 'undefined') {
-        console.error("Chart.js no está cargado. Revise index.html");
-        Swal.fire("Error Técnico", "La librería de gráficos no cargó correctamente. Recarga la página.", "error");
-        return;
-    }
+    if (typeof Chart === 'undefined') return;
 
-    // Limpiar gráficos anteriores
     chartInstances.forEach(chart => chart.destroy());
     chartInstances = [];
 
-    const dates = stats.consumo_diario.map(d => d.fecha.slice(5)); // MM-DD
+    const dates = stats.consumo_diario.map(d => d.fecha.slice(5)); 
 
-    // 1. TENDENCIA CALÓRICA
+    // 1. TENDENCIA
     const canvasCal = document.getElementById('chartCalories');
     if (canvasCal) {
         chartInstances.push(new Chart(canvasCal, {
@@ -129,7 +121,7 @@ const renderCharts = (stats) => {
         chartInstances.push(new Chart(canvasMacro, {
             type: 'doughnut',
             data: {
-                labels: ['Proteínas', 'Carbohidratos'],
+                labels: ['Proteínas (g)', 'Carbohidratos (g)'],
                 datasets: [{
                     data: [stats.macro_porcentajes.proteinas_pct, stats.macro_porcentajes.carbos_pct],
                     backgroundColor: ['#2196F3', '#FF9800']
@@ -160,8 +152,7 @@ const renderCharts = (stats) => {
 </script>
 
 <template>
-    <main class="flex-grow-1 p-4 bg-light">
-        <div class="dashboard-header mb-4">
+    <main class="flex-grow-1 bg-light"> <div class="dashboard-header mb-4">
             <h1 class="h3">Estadísticas y Reportes</h1>
             <p class="text-muted">Monitorea la nutrición y el presupuesto.</p>
         </div>
@@ -179,7 +170,7 @@ const renderCharts = (stats) => {
             
             <div v-else-if="selectedHijoId && statsData" class="row g-4">
                 
-                <div class="col-lg-8">
+                <div class="col-lg-8" style="min-width: 0;"> 
                     <div class="card p-4 card-shadow" style="height: 350px;">
                         <h5 class="fw-bold mb-3 text-success"><i class="fas fa-chart-line me-2"></i>Tendencia Calórica</h5>
                         <div style="position: relative; height: 100%; width: 100%;">
@@ -187,7 +178,8 @@ const renderCharts = (stats) => {
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-4">
+
+                <div class="col-lg-4" style="min-width: 0;">
                     <div class="card p-4 card-shadow" style="height: 350px;">
                         <h5 class="fw-bold mb-3 text-primary-nb"><i class="fas fa-chart-pie me-2"></i>Macros</h5>
                         <div style="position: relative; height: 100%; width: 100%;">
@@ -195,7 +187,8 @@ const renderCharts = (stats) => {
                         </div>
                     </div>
                 </div>
-                <div class="col-12">
+
+                <div class="col-12" style="min-width: 0;">
                     <div class="card p-4 card-shadow" style="height: 300px;">
                         <h5 class="fw-bold mb-3 text-warning text-dark"><i class="fas fa-coins me-2"></i>Historial de Gastos</h5>
                         <div style="position: relative; height: 100%; width: 100%;">
