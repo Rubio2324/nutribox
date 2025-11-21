@@ -70,6 +70,9 @@ class ChildDetail(BaseModel):
     restricciones: list[RestriccionMini]
     loncheras_recientes: list[LoncheraMini]
     estadisticas: EstadisticasHijo
+    # --- CAMPOS FALTANTES AGREGADOS ---
+    fecha_nacimiento: date | None = None
+    imagen_url: str | None = None
 
 class NutricionTotal(BaseModel):
     calorias: float
@@ -85,7 +88,7 @@ class ItemNutricional(BaseModel):
     proteinas: float
     carbos: float
     costo: float
-    imagen_url: str | None = None # <--- CAMPO NUEVO AGREGADO
+    imagen_url: str | None = None
 
 class LunchboxDetailFull(BaseModel):
     id: int
