@@ -122,6 +122,7 @@ async function viewDetail(id) {
                 <div class="bg-light p-3 rounded-3">
                     <div class="d-flex justify-content-between mb-1"><span>Calorías:</span> <strong class="text-danger">${detail.total_calorias} kcal</strong></div>
                     <div class="d-flex justify-content-between mb-1"><span>Proteínas:</span> <strong>${detail.nutricion_total.proteinas.toFixed(1)} g</strong></div>
+                    <div class="d-flex justify-content-between mb-1"><span>Carbohidratos:</span> <strong>${detail.nutricion_total.carbohidratos.toFixed(1)} g</strong></div>
                     <div class="d-flex justify-content-between border-top pt-2 mt-2"><span class="fs-5 fw-bold">Total:</span> <strong class="fs-5 text-success">${formatCurrency(detail.total_costo)}</strong></div>
                 </div>
             </div>
@@ -313,4 +314,6 @@ onMounted(() => { loadLunchboxes(); });
 .border-dashed { border-style: dashed !important; }
 
 .object-fit-cover { object-fit: cover; }
+/* Asegura que los estilos del modal sean correctos */
+:deep(.swal2-html-container) .form-label { text-align: left !important; width: 100% !important; margin-bottom: .25rem; }
 </style>
