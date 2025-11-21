@@ -16,11 +16,8 @@ const filterDate = ref('');
 // --- LÓGICA DE FILTRADO ---
 const filteredLunchboxes = computed(() => {
     return lunchboxes.value.filter(lb => {
-        // Filtro por Hijo
         const matchesChild = filterChild.value ? lb.hijo.id === parseInt(filterChild.value) : true;
-        // Filtro por Fecha
         const matchesDate = filterDate.value ? lb.fecha === filterDate.value : true;
-        
         return matchesChild && matchesDate;
     });
 });
@@ -61,7 +58,6 @@ async function loadLunchboxes() {
         const hijoIds = hijos.value.map(h => h.id);
         const allBaseLunchboxes = await apiService.get('/lunchboxes');
 
-        // Filtrar solo las que pertenecen a los hijos del usuario y NO son predeterminadas (menús)
         const userBaseLunchboxes = allBaseLunchboxes.filter(lb => 
             hijoIds.includes(lb.hijo_id) && !lb.es_predeterminada
         );
@@ -81,9 +77,7 @@ async function loadLunchboxes() {
             total_costo: detail.nutricion_total.costo_total
         }));
         
-        // Ordenar por fecha descendente por defecto
         lunchboxes.value.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-
         isLoading.value = false;
     } catch (error) {
         isLoading.value = false;
@@ -91,6 +85,7 @@ async function loadLunchboxes() {
     }
 }
 
+// --- MODAL ESTILO MENÚS PREDETERMINADOS ---
 async function viewDetail(id) {
     const detail = lunchboxes.value.find(lb => lb.id === id);
     if (!detail) return;
@@ -98,30 +93,46 @@ async function viewDetail(id) {
     const itemsList = detail.items.map(item => 
         `<li class="list-group-item d-flex justify-content-between align-items-center">
             <span>${item.nombre}</span>
-            <span class="badge bg-light text-dark border">${item.cantidad}x</span>
+            <span class="badge bg-light text-dark">${item.cantidad}x - ${(item.kcal * item.cantidad).toFixed(0)} kcal</span>
          </li>`
     ).join("");
     
-    // Estilo del modal similar al de menús
+    // Estructura HTML idéntica a MenusView
     Swal.fire({
-        title: `Lonchera de ${detail.hijo_nombre}`,
+        title: `Detalle: Lonchera de ${detail.hijo_nombre}`,
         html: `
-            <div class="text-center mb-3">
-                <span class="badge ${getBadgeClass(detail.estado)} fs-6">${detail.estado}</span>
+            <div class="text-center">
+                <img src="https://via.placeholder.com/150?text=Lonchera" alt="Lonchera" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">
             </div>
-            <div class="text-start">
-                <p class="mb-2"><strong>Fecha:</strong> ${formatDate(detail.fecha)}</p>
-                <hr>
-                <h6 class="mb-2">Alimentos:</h6>
-                <ul class="list-group mb-3">${itemsList}</ul>
-                <div class="d-flex justify-content-between align-items-center mt-3">
-                    <span>Total Calorías: <strong>${detail.total_calorias} kcal</strong></span>
-                    <span class="fs-5 fw-bold text-success">Total: ${formatCurrency(detail.total_costo)}</span>
-                </div>
+            <div class="text-start mt-3">
+                <p class="text-muted">
+                    <i class="far fa-calendar-alt me-1"></i> Fecha: ${formatDate(detail.fecha)} <br>
+                    <span class="badge ${getBadgeClass(detail.estado)} mt-1">${detail.estado}</span>
+                </p>
+                
+                <h5 class="mt-4 mb-2 border-bottom pb-2">Alimentos Incluidos (${detail.items.length})</h5>
+                <ul class="list-group list-group-flush">${itemsList}</ul>
+
+                <h5 class="mt-4 mb-2 border-bottom pb-2">Nutrición y Costo Total</h5>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        Calorías: <strong class="text-danger">${detail.total_calorias} kcal</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        Proteínas: <strong>${detail.nutricion_total.proteinas.toFixed(1)} g</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        Carbohidratos: <strong>${detail.nutricion_total.carbohidratos.toFixed(1)} g</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        Costo Total: <strong>${formatCurrency(detail.total_costo)}</strong>
+                    </li>
+                </ul>
             </div>
         `,
+        width: 600,
         confirmButtonColor: "#4CAF50",
-        confirmButtonText: "OK"
+        confirmButtonText: "Cerrar"
     });
 }
 
@@ -212,7 +223,6 @@ onMounted(() => { loadLunchboxes(); });
                 <div class="card h-100 card-shadow border-0">
                     <div class="position-relative text-center bg-light rounded-top" style="height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
                         <i class="fas fa-utensils text-muted opacity-25" style="font-size: 4rem;"></i>
-                        
                         <div class="position-absolute top-0 end-0 m-2">
                             <span :class="['badge', getBadgeClass(lb.estado), 'shadow-sm']">{{ lb.estado }}</span>
                         </div>
@@ -274,4 +284,6 @@ onMounted(() => { loadLunchboxes(); });
 .card-shadow:hover {
     transform: translateY(-5px);
 }
+/* Asegura que los estilos del modal sean correctos */
+:deep(.swal2-html-container) .form-label { text-align: left !important; width: 100% !important; margin-bottom: .25rem; }
 </style>
