@@ -31,6 +31,20 @@ function formatCurrency(value) {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(isNaN(num) ? 0 : num);
 }
 
+// --- NUEVO: Función para colores de categorías ---
+function getCategoryColor(cat) {
+    const colors = {
+        'Granos': 'bg-warning text-dark',
+        'Verduras': 'bg-success text-white',
+        'Frutas': 'bg-danger text-white',
+        'Lácteos': 'bg-info text-dark',
+        'Proteínas': 'bg-primary text-white',
+        'Grasas': 'bg-secondary text-white',
+        'Otros': 'bg-light text-dark border'
+    };
+    return colors[cat] || 'bg-light text-dark border';
+}
+
 const loadInitialData = async () => {
     isLoading.value = true;
     userData.value = getUserDetail();
@@ -43,13 +57,13 @@ const loadInitialData = async () => {
             apiService.get('/addresses?usuario_id=' + userData.value.id)
         ]);
         
-        // Asegurar que los números sean números
         foods.value = foodsList.map(f => ({
             ...f,
             kcal: Number(f.kcal),
             proteinas: Number(f.proteinas),
             carbos: Number(f.carbos),
-            costo: Number(f.costo)
+            costo: Number(f.costo),
+            categoria: f.categoria || 'Otros' // Asegurar categoría
         }));
 
         hijos.value = childrenList;
@@ -71,14 +85,13 @@ const loadInitialData = async () => {
 };
 
 const loadChildRestrictions = async () => {
-    if (!selectedHijoId.value) { restrictions.value = []; return; }
+    if (!selectedHijoId.value) { restricciones.value = []; return; }
     try { restricciones.value = await apiService.get('/restrictions?hijo_id=' + selectedHijoId.value); } 
     catch (error) { restricciones.value = []; }
 };
 
 watch(selectedHijoId, loadChildRestrictions);
 
-// --- LÓGICA DE CARRITO MEJORADA ---
 const addFood = (foodId) => {
     const foodToAdd = foods.value.find(f => f.id === foodId);
     if (!foodToAdd) return;
@@ -87,18 +100,16 @@ const addFood = (foodId) => {
     if (existing) { 
         existing.cantidad++; 
     } else {
-        // Creamos una copia limpia para evitar referencias cruzadas
         selectedFoods.value.push({ 
             ...foodToAdd, 
             cantidad: 1,
-            // Aseguramos tipos numéricos para evitar errores de cálculo
             kcal: Number(foodToAdd.kcal),
             proteinas: Number(foodToAdd.proteinas),
             carbos: Number(foodToAdd.carbos),
             costo: Number(foodToAdd.costo)
         });
     }
-    updateChart(); // Forzar actualización del gráfico
+    updateChart(); 
 };
 
 const removeFood = (foodId) => { 
@@ -113,7 +124,6 @@ const updateQuantity = (foodId, change) => {
         if (newQty >= 1) {
             food.cantidad = newQty;
         } else {
-            // Si baja de 1, preguntar si borrar o dejar en 1 (aquí lo dejamos en 1)
             food.cantidad = 1; 
         }
         updateChart();
@@ -144,7 +154,6 @@ const nutritionSummary = computed(() => {
     return { totalCalorias, totalProteinas, totalCarbos, totalCosto, alertas };
 });
 
-// --- FILTROS ---
 const filteredFoods = computed(() => {
     let res = foods.value;
     if (searchTerm.value) {
@@ -157,7 +166,6 @@ const filteredFoods = computed(() => {
     return res;
 });
 
-// --- GRÁFICO ---
 const updateChart = () => {
     const ctx = document.getElementById('nutritionChart');
     if (!ctx) return;
@@ -193,7 +201,6 @@ const updateChart = () => {
     }
 };
 
-// Watch profundo para cambios en el array
 watch(selectedFoods, () => { updateChart(); }, { deep: true });
 
 const quickBuildLunchbox = async () => {
@@ -204,7 +211,7 @@ const quickBuildLunchbox = async () => {
             Swal.fire({ title: 'Generando...', didOpen: () => Swal.showLoading() });
             const rec = await apiService.recommendLunchbox(selectedHijoId.value, parseFloat(budget));
             selectedFoods.value = [];
-            rec.forEach(f => addFood(f.id)); // Usar addFood para consistencia
+            rec.forEach(f => addFood(f.id)); 
             Swal.close();
         } catch (e) { Swal.fire('Error', e.message, 'error'); }
     }
@@ -307,6 +314,12 @@ onMounted(() => { loadInitialData(); });
                         <div class="col" v-for="food in filteredFoods" :key="food.id">
                             <div class="card h-100 border-0 shadow-sm food-card" @click="addFood(food.id)">
                                 <div class="position-relative">
+                                    <div class="position-absolute top-0 start-0 m-2 z-1">
+                                        <span :class="['badge', getCategoryColor(food.categoria), 'shadow-sm']" style="font-size: 0.65rem;">
+                                            {{ food.categoria }}
+                                        </span>
+                                    </div>
+
                                     <img :src="food.imagen_url || 'https://via.placeholder.com/150?text=Comida'" class="card-img-top rounded-top-4" style="height: 110px; object-fit: cover;">
                                     <button class="btn btn-sm btn-light rounded-circle position-absolute bottom-0 end-0 m-2 shadow-sm text-primary fw-bold" 
                                             style="width: 32px; height: 32px; padding: 0;"
@@ -385,10 +398,8 @@ onMounted(() => { loadInitialData(); });
 .card-shadow { box-shadow: 0 4px 20px rgba(0,0,0,0.05); border-radius: 16px; }
 .food-card { cursor: pointer; transition: transform 0.2s; border-radius: 16px; background: #fff; }
 .food-card:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important; }
-.btn-xs { padding: 0 0.4rem; font-size: 0.8rem; line-height: 1.5; border: none; background: transparent; }
-.btn-xs:hover { color: var(--primary); }
+.btn-xs { padding: 0.1rem 0.4rem; font-size: 0.75rem; }
 .border-dashed { border-style: dashed !important; }
-/* Scrollbars finas */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #e0e0e0; border-radius: 10px; }
