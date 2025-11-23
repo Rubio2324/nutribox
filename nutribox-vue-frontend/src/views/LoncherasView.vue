@@ -11,6 +11,7 @@ const isLoading = ref(true);
 
 // --- VARIABLES DE FILTRO ---
 const filterChild = ref('');
+const filterWeek = ref(''); // Nuevo filtro por semana
 
 // --- HELPERS DE FECHAS ---
 function getWeekNumber(d) {
@@ -23,34 +24,72 @@ function getWeekNumber(d) {
 
 function getWeekRange(dateObj) {
     const curr = new Date(dateObj);
-    const first = curr.getDate() - curr.getDay() + 1; // Primero es Lunes
-    const last = first + 4; // Ultimo es Viernes (para escolar)
+    const first = curr.getDate() - curr.getDay() + 1; // Lunes
+    const last = first + 4; // Viernes
     
-    const firstDay = new Date(curr.setDate(first));
-    const lastDay = new Date(curr.setDate(last));
+    const firstDay = new Date(curr);
+    firstDay.setDate(first);
+    
+    const lastDay = new Date(curr);
+    lastDay.setDate(last);
     
     const options = { month: 'short', day: 'numeric' };
     return `${firstDay.toLocaleDateString('es-CO', options)} - ${lastDay.toLocaleDateString('es-CO', options)}`;
 }
 
-// --- LÓGICA DE AGRUPACIÓN POR SEMANAS ---
+// --- COMPUTED: Opciones para el Select de Semanas ---
+const availableWeeks = computed(() => {
+    const weeksMap = new Map();
+    
+    // Recorremos todas las loncheras para encontrar las semanas únicas
+    lunchboxes.value.forEach(lb => {
+        // Filtramos también por hijo si hay uno seleccionado, para que las semanas sean relevantes
+        if (filterChild.value && lb.hijo.id !== parseInt(filterChild.value)) return;
+
+        const parts = lb.fecha.split('-');
+        const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+        const year = date.getFullYear();
+        const week = getWeekNumber(date);
+        const key = `${year}-W${week}`;
+        
+        if (!weeksMap.has(key)) {
+            weeksMap.set(key, {
+                value: key,
+                label: `Semana ${week}`,
+                range: getWeekRange(date),
+                year: year,
+                week: week
+            });
+        }
+    });
+
+    // Convertir a array y ordenar descendente (más reciente primero)
+    return Array.from(weeksMap.values()).sort((a, b) => {
+        if (a.year !== b.year) return b.year - a.year;
+        return b.week - a.week;
+    });
+});
+
+// --- LÓGICA DE AGRUPACIÓN Y FILTRADO PRINCIPAL ---
 const groupedLunchboxes = computed(() => {
     const groups = {};
     
-    // 1. Filtrar primero
+    // 1. Filtrar base (Hijo)
     const filtered = lunchboxes.value.filter(lb => {
         return filterChild.value ? lb.hijo.id === parseInt(filterChild.value) : true;
     });
 
-    // 2. Agrupar
+    // 2. Agrupar y aplicar filtro de semana
     filtered.forEach(lb => {
-        // Parsear fecha asegurando UTC para evitar saltos de dia
         const parts = lb.fecha.split('-');
         const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
         
         const year = date.getFullYear();
         const week = getWeekNumber(date);
         const key = `${year}-W${week}`;
+        
+        // AQUI ESTA EL FILTRO DE SEMANA
+        if (filterWeek.value && filterWeek.value !== key) return;
         
         if (!groups[key]) {
             groups[key] = {
@@ -65,13 +104,20 @@ const groupedLunchboxes = computed(() => {
         groups[key].items.push(lb);
     });
 
-    // 3. Ordenar Grupos (Semanas más recientes primero)
+    // 3. Ordenar Grupos
     return Object.values(groups).sort((a, b) => {
         if (a.year !== b.year) return b.year - a.year;
         return b.week - a.week;
     });
 });
 
+// Limpiar filtros
+const clearFilters = () => {
+    filterChild.value = '';
+    filterWeek.value = '';
+};
+
+// --- (Resto de funciones auxiliares igual que antes) ---
 function getBadgeClass(estado) {
     if (estado === "Confirmada") return "bg-success text-white shadow-sm";
     if (estado === "Borrador") return "bg-warning text-dark border border-warning";
@@ -128,7 +174,6 @@ async function loadLunchboxes() {
             };
         });
         
-        // Ordenar items dentro de la semana por fecha
         lunchboxes.value.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
         isLoading.value = false;
     } catch (error) {
@@ -141,20 +186,17 @@ async function viewDetail(id) {
     const detail = lunchboxes.value.find(lb => lb.id === id);
     if (!detail) return;
 
-    // Alerta de items inactivos
     const hasInactive = detail.items.some(item => item.activo === false);
     let alertaHtml = '';
     if (hasInactive) {
         alertaHtml = `<div class="alert alert-warning p-2 mb-3 small text-start border-warning"><i class="fas fa-exclamation-triangle me-2"></i><strong>Atención:</strong> Contiene alimentos no disponibles.</div>`;
     }
 
-    // Tarjeta Dirección
     let direccionHtml = `<div class="p-2 bg-light rounded border text-center"><small class="text-muted fst-italic">Sin dirección de envío (Recoger en sede)</small></div>`;
     if (detail.direccion) {
         direccionHtml = `<div class="p-2 bg-white border rounded shadow-sm d-flex align-items-center"><div class="bg-danger-subtle text-danger rounded-circle p-2 me-2" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-map-marker-alt"></i></div><div><small class="d-block text-muted" style="line-height: 1; font-size: 0.7rem;">Dirección de Entrega</small><span class="fw-bold text-dark small">${detail.direccion.etiqueta}: ${detail.direccion.direccion}</span></div></div>`;
     }
 
-    // Lista Items
     const itemsList = detail.items.map(item => {
         const isAvailable = item.activo !== false;
         const badge = isAvailable ? `<span class="badge bg-light text-dark border">${item.cantidad}x</span>` : `<span class="badge bg-danger text-white">🚫 NO DISPONIBLE</span>`;
@@ -230,12 +272,28 @@ onMounted(() => { loadLunchboxes(); });
                 <p class="text-muted mb-0">Historial organizado por semanas.</p>
             </div>
             
-            <div class="d-flex gap-2 flex-column flex-sm-row bg-white p-2 rounded-4 shadow-sm">
+            <div class="d-flex gap-2 flex-column flex-sm-row bg-white p-2 rounded-4 shadow-sm align-items-center">
+                
                 <select class="form-select border-0 bg-transparent" v-model="filterChild" style="min-width: 150px; cursor: pointer;">
                     <option value="">Todos los hijos</option>
                     <option v-for="h in hijos" :key="h.id" :value="h.id">{{ h.nombre }}</option>
                 </select>
+                
                 <div class="vr d-none d-sm-block text-muted my-2"></div>
+
+                <select class="form-select border-0 bg-transparent" v-model="filterWeek" style="min-width: 180px; cursor: pointer;">
+                    <option value="">Todas las semanas</option>
+                    <option v-for="opt in availableWeeks" :key="opt.value" :value="opt.value">
+                        {{ opt.label }}: {{ opt.range }}
+                    </option>
+                </select>
+
+                <div class="vr d-none d-sm-block text-muted my-2"></div>
+
+                <button class="btn btn-light rounded-circle text-muted" @click="clearFilters" title="Limpiar Filtros" v-if="filterChild || filterWeek">
+                    <i class="fas fa-undo"></i>
+                </button>
+
                 <router-link to="/crear-lonchera" class="btn btn-primary-nb text-white rounded-pill px-4 d-flex align-items-center fw-bold shadow-sm-hover">
                     <i class="fas fa-plus me-2"></i> Crear
                 </router-link>
@@ -251,17 +309,17 @@ onMounted(() => { loadLunchboxes(); });
              <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">
                 <i class="fas fa-box-open fa-2x text-muted opacity-50"></i>
              </div>
-             <h5 class="fw-bold text-dark">No hay loncheras</h5>
-             <p class="text-muted small mb-3">No encontramos resultados con los filtros actuales.</p>
+             <h5 class="fw-bold text-dark">No hay resultados</h5>
+             <p class="text-muted small mb-3">Intenta cambiar los filtros seleccionados.</p>
              <router-link to="/crear-lonchera" class="btn btn-outline-primary rounded-pill px-4">Crear Nueva Lonchera</router-link>
         </div>
 
         <div v-else class="lunchbox-feed">
             
-            <div v-for="group in groupedLunchboxes" :key="group.id" class="mb-5">
+            <div v-for="group in groupedLunchboxes" :key="group.id" class="mb-5 animate-slide-up">
                 
                 <div class="d-flex align-items-center mb-3 ps-2">
-                    <div class="bg-white shadow-sm text-dark rounded-pill px-3 py-1 border d-flex align-items-center gap-2">
+                    <div class="bg-white shadow-sm text-dark rounded-pill px-3 py-2 border d-flex align-items-center gap-2">
                         <i class="far fa-calendar-alt text-primary-nb"></i>
                         <span class="fw-bold small text-uppercase ls-1">{{ group.title }}</span>
                         <span class="text-muted small border-start ps-2 ms-1">{{ group.subtitle }}</span>
@@ -359,5 +417,6 @@ onMounted(() => { loadLunchboxes(); });
 
 /* Animación de entrada */
 .lunchbox-feed { animation: fadeInUp 0.5s ease-out; }
+.animate-slide-up { animation: fadeInUp 0.5s ease-out forwards; }
 @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 </style>
