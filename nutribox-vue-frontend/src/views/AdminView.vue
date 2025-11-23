@@ -33,17 +33,35 @@ const currentUser = getUserDetail();
 
 const CATEGORIAS = ["Granos", "Verduras", "Frutas", "Lácteos", "Proteínas", "Grasas", "Otros"];
 
+// --- COMPUTED: SECCIONES DINÁMICAS (ADMIN) ---
+const existingSections = computed(() => {
+    const sections = new Set(['Recomendados', 'Premium']);
+    predeterminedMenus.value.forEach(m => { if (m.seccion) sections.add(m.seccion); });
+    return Array.from(sections).sort();
+});
+
+// --- NUEVO: AGRUPAR MENÚS POR SECCIÓN (PARA LA VISTA ADMIN) ---
+const menusGroupedBySection = computed(() => {
+    const groups = {};
+    // Usamos filteredMenus para que la búsqueda siga funcionando
+    filteredMenus.value.forEach(menu => {
+        const section = menu.seccion || 'Sin Sección';
+        if (!groups[section]) groups[section] = [];
+        groups[section].push(menu);
+    });
+    
+    // Ordenamos alfabéticamente las secciones (opcional)
+    return Object.keys(groups).sort().reduce((obj, key) => {
+        obj[key] = groups[key];
+        return obj;
+    }, {});
+});
+
 // --- COMPUTED PROPERTIES ---
 const filteredUsers = computed(() => {
     return users.value.filter(user => {
-        const matchesSearch = (
-            user.nombre.toLowerCase().includes(searchUser.value.toLowerCase()) ||
-            user.email.toLowerCase().includes(searchUser.value.toLowerCase())
-        );
-        const matchesRole = filterRole.value ? (
-            filterRole.value === 'Admin' ? (user.rol?.nombre === 'Admin' || user.rol_id === 2) :
-            filterRole.value === 'Usuario' ? (user.rol?.nombre !== 'Admin' && user.rol_id !== 2) : true
-        ) : true;
+        const matchesSearch = (user.nombre.toLowerCase().includes(searchUser.value.toLowerCase()) || user.email.toLowerCase().includes(searchUser.value.toLowerCase()));
+        const matchesRole = filterRole.value ? (filterRole.value === 'Admin' ? (user.rol?.nombre === 'Admin' || user.rol_id === 2) : filterRole.value === 'Usuario' ? (user.rol?.nombre !== 'Admin' && user.rol_id !== 2) : true) : true;
         return matchesSearch && matchesRole;
     });
 });
@@ -129,20 +147,17 @@ const showEditFoodModal = async (f) => {
 const toggleFoodStatus = async (f) => { await apiService.patch('/foods/' + f.id, { activo: !f.activo }); loadFoods(); }
 const deleteFoodPermanently = async (f) => { if ((await Swal.fire({ title: '¿Borrar?', text: 'Se eliminará de la BD', icon: 'error', showCancelButton: true, confirmButtonColor: '#d33' })).isConfirmed) { await apiService.deleteFoodHard(f.id); loadFoods(); } }
 
-// --- MENÚS (ACTUALIZADO CON ETIQUETA) ---
+// --- MENÚS ---
 const showAddMenuModal = async () => {
+    const sectionOptions = existingSections.value.map(s => `<option value="${s}">`).join('');
     const { value } = await Swal.fire({
         title: "Crear Menú",
         html: `
-            <input id="menu-nombre" class="form-control mb-2" placeholder="Nombre">
-            <input id="menu-seccion" class="form-control mb-2" placeholder="Sección (Ej: Sopas, Premium)" list="secciones-list">
-            <datalist id="secciones-list">
-                <option value="Recomendados">
-                <option value="Vegetariano">
-                <option value="Altos en Proteína">
-                <option value="Bogotano">
-            </datalist>
-            <input id="menu-etiqueta" class="form-control mb-2" placeholder="Etiqueta Visual (Ej: Nuevo 🔥, Top ⭐)">
+            <input id="menu-nombre" class="form-control mb-2" placeholder="Nombre del Menú">
+            <label class="w-100 text-start small fw-bold text-muted">Sección</label>
+            <input id="menu-seccion" class="form-control mb-2" placeholder="Ej: Sopas..." list="secciones-list">
+            <datalist id="secciones-list">${sectionOptions}</datalist>
+            <input id="menu-etiqueta" class="form-control mb-2" placeholder="Etiqueta (Ej: Nuevo 🔥)">
             <textarea id="menu-desc" class="form-control mb-2" placeholder="Descripción"></textarea>
             <input id="menu-img" class="form-control" placeholder="URL Imagen">
         `,
@@ -150,47 +165,25 @@ const showAddMenuModal = async () => {
         preConfirm: () => {
             const nombre = document.getElementById('menu-nombre').value;
             if (!nombre) Swal.showValidationMessage('Nombre requerido');
-            return { 
-                nombre: nombre, 
-                seccion: document.getElementById('menu-seccion').value || "Recomendados",
-                etiqueta: document.getElementById('menu-etiqueta').value || null,
-                descripcion: document.getElementById('menu-desc').value, 
-                imagen_url: document.getElementById('menu-img').value 
-            }
+            return { nombre: nombre, seccion: document.getElementById('menu-seccion').value || "Recomendados", etiqueta: document.getElementById('menu-etiqueta').value || null, descripcion: document.getElementById('menu-desc').value, imagen_url: document.getElementById('menu-img').value }
         }
     });
     if (value) { try { await apiService.createMenu(value); Swal.fire('Creado', 'Menú creado', 'success'); loadPredeterminedMenus(); } catch (error) { Swal.fire('Error', error.message, 'error'); } }
 };
 
 const showEditMenuModal = async (menu) => {
+    const sectionOptions = existingSections.value.map(s => `<option value="${s}">`).join('');
     const { value } = await Swal.fire({
         title: "Editar Menú",
         html: `
-            <label class="w-100 text-start fw-bold small">Nombre</label>
-            <input id="edit-menu-nombre" class="form-control mb-2" value="${menu.nombre}">
-            
-            <label class="w-100 text-start fw-bold small">Sección</label>
-            <input id="edit-menu-seccion" class="form-control mb-2" value="${menu.seccion || 'Recomendados'}" list="secciones-list">
-            
-            <label class="w-100 text-start fw-bold small">Etiqueta Visual</label>
-            <input id="edit-menu-etiqueta" class="form-control mb-2" value="${menu.etiqueta || ''}" placeholder="Ej: ¡Oferta!">
-            
-            <label class="w-100 text-start fw-bold small">Descripción</label>
-            <textarea id="edit-menu-desc" class="form-control mb-2">${menu.descripcion || ''}</textarea>
-            
-            <label class="w-100 text-start fw-bold small">URL Imagen</label>
-            <input id="edit-menu-img" class="form-control" value="${menu.imagen_url || ''}">
+            <label class="w-100 text-start fw-bold small">Nombre</label><input id="edit-menu-nombre" class="form-control mb-2" value="${menu.nombre}">
+            <label class="w-100 text-start fw-bold small">Sección</label><input id="edit-menu-seccion" class="form-control mb-2" value="${menu.seccion || 'Recomendados'}" list="secciones-list-edit"><datalist id="secciones-list-edit">${sectionOptions}</datalist>
+            <label class="w-100 text-start fw-bold small">Etiqueta Visual</label><input id="edit-menu-etiqueta" class="form-control mb-2" value="${menu.etiqueta || ''}">
+            <label class="w-100 text-start fw-bold small">Descripción</label><textarea id="edit-menu-desc" class="form-control mb-2">${menu.descripcion || ''}</textarea>
+            <label class="w-100 text-start fw-bold small">URL Imagen</label><input id="edit-menu-img" class="form-control" value="${menu.imagen_url || ''}">
         `,
         showCancelButton: true, confirmButtonText: 'Guardar',
-        preConfirm: () => { 
-            return { 
-                nombre: document.getElementById('edit-menu-nombre').value, 
-                seccion: document.getElementById('edit-menu-seccion').value,
-                etiqueta: document.getElementById('edit-menu-etiqueta').value,
-                descripcion: document.getElementById('edit-menu-desc').value, 
-                imagen_url: document.getElementById('edit-menu-img').value 
-            } 
-        }
+        preConfirm: () => { return { nombre: document.getElementById('edit-menu-nombre').value, seccion: document.getElementById('edit-menu-seccion').value, etiqueta: document.getElementById('edit-menu-etiqueta').value, descripcion: document.getElementById('edit-menu-desc').value, imagen_url: document.getElementById('edit-menu-img').value } }
     });
     if (value) { try { await apiService.updateMenu(menu.id, value); Swal.fire('Actualizado', 'Menú actualizado', 'success'); loadPredeterminedMenus(); } catch (error) { Swal.fire('Error', error.message, 'error'); } }
 };
@@ -230,28 +223,16 @@ onMounted(async () => {
 
 <template>
   <main class="flex-grow-1 p-4 bg-light-subtle">
-    
     <div class="d-flex justify-content-between align-items-center mb-5">
-        <div>
-            <h1 class="h3 fw-bold mb-1 text-gradient-danger">Centro de Comando</h1>
-            <p class="text-muted mb-0">Gestión integral de la plataforma NutriBox.</p>
-        </div>
+        <div><h1 class="h3 fw-bold mb-1 text-gradient-danger">Centro de Comando</h1><p class="text-muted mb-0">Gestión integral de la plataforma NutriBox.</p></div>
     </div>
 
     <div class="d-flex justify-content-center mb-4">
         <nav class="nav nav-pills bg-white p-2 rounded-pill shadow-sm">
-            <a class="nav-link rounded-pill px-4 fw-bold transition-all" :class="{ 'active-tab': activeTab === 'users' }" href="#" @click.prevent="activeTab = 'users'">
-                <i class="fas fa-users me-2"></i>Usuarios
-            </a>
-            <a class="nav-link rounded-pill px-4 fw-bold transition-all" :class="{ 'active-tab': activeTab === 'foods' }" href="#" @click.prevent="activeTab = 'foods'">
-                <i class="fas fa-utensils me-2"></i>Alimentos
-            </a>
-            <a class="nav-link rounded-pill px-4 fw-bold transition-all" :class="{ 'active-tab': activeTab === 'menus' }" href="#" @click.prevent="activeTab = 'menus'">
-                <i class="fas fa-book-open me-2"></i>Menús
-            </a>
-            <a class="nav-link rounded-pill px-4 fw-bold transition-all" :class="{ 'active-tab': activeTab === 'orders' }" href="#" @click.prevent="activeTab = 'orders'">
-                <i class="fas fa-receipt me-2"></i>Pedidos
-            </a>
+            <a class="nav-link rounded-pill px-4 fw-bold transition-all" :class="{ 'active-tab': activeTab === 'users' }" href="#" @click.prevent="activeTab = 'users'"><i class="fas fa-users me-2"></i>Usuarios</a>
+            <a class="nav-link rounded-pill px-4 fw-bold transition-all" :class="{ 'active-tab': activeTab === 'foods' }" href="#" @click.prevent="activeTab = 'foods'"><i class="fas fa-utensils me-2"></i>Alimentos</a>
+            <a class="nav-link rounded-pill px-4 fw-bold transition-all" :class="{ 'active-tab': activeTab === 'menus' }" href="#" @click.prevent="activeTab = 'menus'"><i class="fas fa-book-open me-2"></i>Menús</a>
+            <a class="nav-link rounded-pill px-4 fw-bold transition-all" :class="{ 'active-tab': activeTab === 'orders' }" href="#" @click.prevent="activeTab = 'orders'"><i class="fas fa-receipt me-2"></i>Pedidos</a>
         </nav>
     </div>
 
@@ -274,7 +255,6 @@ onMounted(async () => {
                          <button class="btn btn-light rounded-circle shadow-sm" @click="loadUsers" title="Refrescar"><i class="fas fa-sync-alt text-primary"></i></button>
                     </div>
                 </div>
-
                 <div class="table-responsive">
                     <table class="table align-middle table-hover mb-0">
                         <thead class="bg-light">
@@ -288,29 +268,11 @@ onMounted(async () => {
                         </thead>
                         <tbody>
                             <tr v-for="user in filteredUsers" :key="user.id">
-                                <td class="ps-4">
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-circle-sm bg-gradient-primary text-white me-3">{{ user.nombre.charAt(0).toUpperCase() }}</div>
-                                        <div>
-                                            <div class="fw-bold text-dark">{{ user.nombre }}</div>
-                                            <div class="small text-muted">{{ user.email }}</div>
-                                        </div>
-                                    </div>
-                                </td>
+                                <td class="ps-4"><div class="d-flex align-items-center"><div class="avatar-circle-sm bg-gradient-primary text-white me-3">{{ user.nombre.charAt(0).toUpperCase() }}</div><div><div class="fw-bold text-dark">{{ user.nombre }}</div><div class="small text-muted">{{ user.email }}</div></div></div></td>
                                 <td><span :class="['badge', 'rounded-pill', 'px-3', (user.rol?.nombre === 'Admin' || user.rol_id === 2) ? 'bg-danger-subtle text-danger' : 'bg-info-subtle text-info']">{{ user.rol?.nombre || 'Usuario' }}</span></td>
                                 <td><span :class="['badge', 'rounded-pill', 'px-3', user.activo ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary']">{{ user.activo ? 'Activo' : 'Inactivo' }}</span></td>
-                                <td>
-                                    <select class="form-select form-select-sm border-0 bg-light rounded-pill cursor-pointer" :value="user.membresia_id" @change="updateUserPlan(user, parseInt($event.target.value))" style="width: 120px;">
-                                        <option v-for="m in memberships" :key="m.id" :value="m.id">{{ m.tipo }}</option>
-                                    </select>
-                                </td>
-                                <td class="text-end pe-4">
-                                    <div class="d-flex justify-content-end gap-1">
-                                        <button @click="changeUserRole(user)" class="btn btn-icon btn-light text-dark" title="Cambiar Rol"><i class="fas fa-user-shield"></i></button>
-                                        <button @click="toggleUserStatus(user)" class="btn btn-icon btn-light" :class="user.activo ? 'text-warning' : 'text-success'" title="Estado"><i :class="user.activo ? 'fas fa-ban' : 'fas fa-check'"></i></button>
-                                        <button @click="deleteUserPermanently(user)" class="btn btn-icon btn-light text-danger" title="Eliminar"><i class="fas fa-trash"></i></button>
-                                    </div>
-                                </td>
+                                <td><select class="form-select form-select-sm border-0 bg-light rounded-pill cursor-pointer" :value="user.membresia_id" @change="updateUserPlan(user, parseInt($event.target.value))" style="width: 120px;"><option v-for="m in memberships" :key="m.id" :value="m.id">{{ m.tipo }}</option></select></td>
+                                <td class="text-end pe-4"><div class="d-flex justify-content-end gap-1"><button @click="changeUserRole(user)" class="btn btn-icon btn-light text-dark" title="Cambiar Rol"><i class="fas fa-user-shield"></i></button><button @click="toggleUserStatus(user)" class="btn btn-icon btn-light" :class="user.activo ? 'text-warning' : 'text-success'" title="Estado"><i :class="user.activo ? 'fas fa-ban' : 'fas fa-check'"></i></button><button @click="deleteUserPermanently(user)" class="btn btn-icon btn-light text-danger" title="Eliminar"><i class="fas fa-trash"></i></button></div></td>
                             </tr>
                         </tbody>
                     </table>
@@ -332,38 +294,17 @@ onMounted(async () => {
                          <button class="btn btn-primary-nb rounded-pill px-4 fw-bold shadow-sm" @click="showAddFoodModal"><i class="fas fa-plus me-2"></i>Nuevo</button>
                      </div>
                 </div>
-
                 <div class="table-responsive">
                      <table class="table align-middle table-hover mb-0">
-                        <thead class="bg-light">
-                            <tr>
-                                <th class="text-secondary small text-uppercase border-0 ps-4 rounded-start">Producto</th>
-                                <th class="text-secondary small text-uppercase border-0">Categoría</th>
-                                <th class="text-secondary small text-uppercase border-0">Info</th>
-                                <th class="text-secondary small text-uppercase border-0">Costo</th>
-                                <th class="text-secondary small text-uppercase border-0">Estado</th>
-                                <th class="text-secondary small text-uppercase border-0 pe-4 rounded-end text-end">Acciones</th>
-                            </tr>
-                        </thead>
+                        <thead class="bg-light"><tr><th class="text-secondary small text-uppercase border-0 ps-4 rounded-start">Producto</th><th class="text-secondary small text-uppercase border-0">Categoría</th><th class="text-secondary small text-uppercase border-0">Info</th><th class="text-secondary small text-uppercase border-0">Costo</th><th class="text-secondary small text-uppercase border-0">Estado</th><th class="text-secondary small text-uppercase border-0 pe-4 rounded-end text-end">Acciones</th></tr></thead>
                         <tbody>
                             <tr v-for="food in filteredFoods" :key="food.id">
-                                <td class="ps-4">
-                                    <div class="d-flex align-items-center">
-                                        <img :src="food.imagen_url || 'https://via.placeholder.com/50'" @error="handleImageError" class="rounded-3 shadow-sm me-3 object-fit-cover" style="width: 48px; height: 48px;">
-                                        <span class="fw-bold text-dark">{{ food.nombre }}</span>
-                                    </div>
-                                </td>
+                                <td class="ps-4"><div class="d-flex align-items-center"><img :src="food.imagen_url || 'https://via.placeholder.com/50'" @error="handleImageError" class="rounded-3 shadow-sm me-3 object-fit-cover" style="width: 48px; height: 48px;"><span class="fw-bold text-dark">{{ food.nombre }}</span></div></td>
                                 <td><span :class="['badge', 'rounded-pill', 'px-3', getCategoryBadgeClass(food.categoria)]">{{ food.categoria }}</span></td>
                                 <td><small class="text-muted fw-medium">{{ food.kcal }} kcal</small></td>
                                 <td class="fw-bold text-success">{{ formatCurrency(food.costo) }}</td>
                                 <td><span :class="['badge', 'rounded-pill', 'px-3', food.activo ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger']">{{ food.activo ? 'Activo' : 'Inactivo' }}</span></td>
-                                <td class="text-end pe-4">
-                                    <div class="d-flex justify-content-end gap-1">
-                                        <button class="btn btn-icon btn-light text-primary" @click="showEditFoodModal(food)"><i class="fas fa-pen"></i></button>
-                                        <button class="btn btn-icon btn-light" :class="food.activo ? 'text-warning' : 'text-success'" @click="toggleFoodStatus(food)"><i :class="food.activo ? 'fas fa-eye-slash' : 'fas fa-eye'"></i></button>
-                                        <button class="btn btn-icon btn-light text-danger" @click="deleteFoodPermanently(food)"><i class="fas fa-trash"></i></button>
-                                    </div>
-                                </td>
+                                <td class="text-end pe-4"><div class="d-flex justify-content-end gap-1"><button class="btn btn-icon btn-light text-primary" @click="showEditFoodModal(food)"><i class="fas fa-pen"></i></button><button class="btn btn-icon btn-light" :class="food.activo ? 'text-warning' : 'text-success'" @click="toggleFoodStatus(food)"><i :class="food.activo ? 'fas fa-eye-slash' : 'fas fa-eye'"></i></button><button class="btn btn-icon btn-light text-danger" @click="deleteFoodPermanently(food)"><i class="fas fa-trash"></i></button></div></td>
                             </tr>
                         </tbody>
                      </table>
@@ -371,40 +312,71 @@ onMounted(async () => {
             </div>
 
             <div v-if="activeTab === 'menus'" class="fade-in">
-                 <div class="d-flex justify-content-between align-items-center mb-4">
+                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4 gap-3">
                      <h5 class="fw-bold text-dark m-0">Gestión de Menús</h5>
-                     <button class="btn btn-primary-nb rounded-pill px-4 fw-bold shadow-sm" @click="showAddMenuModal"><i class="fas fa-plus me-2"></i>Crear Menú</button>
+                     <div class="d-flex gap-2 w-100 w-md-auto">
+                        <div class="input-group shadow-sm rounded-pill overflow-hidden bg-light flex-grow-1">
+                            <span class="input-group-text bg-light border-0 ps-3 text-muted"><i class="fas fa-search"></i></span>
+                            <input v-model="searchMenu" type="text" class="form-control bg-light border-0" placeholder="Buscar menú...">
+                        </div>
+                        <button class="btn btn-primary-nb rounded-pill px-4 fw-bold shadow-sm" @click="showAddMenuModal"><i class="fas fa-plus me-2"></i>Crear Menú</button>
+                     </div>
                  </div>
                  
-                 <div class="row g-4">
-                     <div class="col-md-6 col-xl-4" v-for="menu in filteredMenus" :key="menu.id">
-                         <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden menu-card-admin">
-                             <div class="position-relative" style="height: 140px;">
-                                 <img :src="menu.imagen_url || 'https://via.placeholder.com/300'" @error="handleImageError" class="w-100 h-100 object-fit-cover">
-                                 <div class="position-absolute top-0 end-0 m-2">
-                                     <span class="badge bg-white text-dark shadow-sm rounded-pill">{{ menu.items.length }} items</span>
+                 <div v-for="(menus, sectionName) in menusGroupedBySection" :key="sectionName" class="mb-5">
+                     
+                     <h6 class="fw-bold text-primary-nb text-uppercase small ls-1 mb-3 border-bottom pb-2">
+                        <i class="fas fa-folder-open me-2"></i>{{ sectionName }}
+                     </h6>
+
+                     <div class="row g-4">
+                         <div class="col-md-6 col-xl-4" v-for="menu in menus" :key="menu.id">
+                             <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden menu-card-admin">
+                                 <div class="position-relative" style="height: 140px;">
+                                     <img :src="menu.imagen_url || 'https://via.placeholder.com/300'" @error="handleImageError" class="w-100 h-100 object-fit-cover">
+                                     <div class="position-absolute top-0 end-0 m-2">
+                                         <span class="badge bg-white text-dark shadow-sm rounded-pill">{{ menu.items.length }} items</span>
+                                     </div>
+                                     <div class="position-absolute bottom-0 start-0 m-2" v-if="menu.etiqueta">
+                                         <span class="badge bg-warning text-dark shadow-sm">{{ menu.etiqueta }}</span>
+                                     </div>
                                  </div>
-                             </div>
-                             <div class="card-body p-3">
-                                 <div class="mb-2">
-                                     <span class="badge bg-light text-dark border me-1">{{ menu.seccion }}</span>
-                                     <span v-if="menu.etiqueta" class="badge bg-warning text-dark">{{ menu.etiqueta }}</span>
-                                 </div>
-                                 <h6 class="fw-bold text-dark mb-1">{{ menu.nombre }}</h6>
-                                 <p class="text-muted small text-truncate mb-3">{{ menu.descripcion || 'Sin descripción' }}</p>
-                                 <div class="d-flex justify-content-end gap-2">
-                                     <button class="btn btn-sm btn-light rounded-pill px-3" @click="showEditMenuItems(menu)">Items</button>
-                                     <button class="btn btn-sm btn-light text-primary rounded-circle" @click="showEditMenuModal(menu)"><i class="fas fa-pen"></i></button>
-                                     <button class="btn btn-sm btn-light text-danger rounded-circle" @click="deleteMenu(menu)"><i class="fas fa-trash"></i></button>
+                                 
+                                 <div class="card-body p-3 d-flex flex-column">
+                                     <h6 class="fw-bold text-dark mb-1">{{ menu.nombre }}</h6>
+                                     <p class="text-muted small text-truncate mb-2">{{ menu.descripcion || 'Sin descripción' }}</p>
+                                     
+                                     <div class="mt-2 mb-3 bg-light rounded-3 p-2 border">
+                                         <small class="d-block text-muted text-uppercase fw-bold mb-1" style="font-size: 0.65rem;">Contenido:</small>
+                                         <ul class="list-unstyled mb-0 small text-secondary" style="font-size: 0.75rem;">
+                                             <li v-for="item in menu.items.slice(0, 3)" :key="item.id" class="text-truncate">
+                                                 <i class="fas fa-check text-success me-1"></i> {{ item.alimento?.nombre }}
+                                             </li>
+                                             <li v-if="menu.items.length > 3" class="text-muted fst-italic ps-3">
+                                                 + {{ menu.items.length - 3 }} más...
+                                             </li>
+                                             <li v-if="menu.items.length === 0" class="text-muted ps-3">Sin ingredientes</li>
+                                         </ul>
+                                     </div>
+
+                                     <div class="d-flex justify-content-end gap-2 mt-auto">
+                                         <button class="btn btn-sm btn-light rounded-pill px-3 border" @click="showEditMenuItems(menu)"><i class="fas fa-list-ul me-1"></i> Items</button>
+                                         <button class="btn btn-sm btn-light text-primary rounded-circle border" @click="showEditMenuModal(menu)"><i class="fas fa-pen"></i></button>
+                                         <button class="btn btn-sm btn-light text-danger rounded-circle border" @click="deleteMenu(menu)"><i class="fas fa-trash"></i></button>
+                                     </div>
                                  </div>
                              </div>
                          </div>
                      </div>
                  </div>
+                 
+                 <div v-if="Object.keys(menusGroupedBySection).length === 0" class="text-center py-5 text-muted">
+                     No hay menús creados aún.
+                 </div>
             </div>
 
             <div v-if="activeTab === 'orders'" class="fade-in">
-                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4 gap-3">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4 gap-3">
                     <h5 class="fw-bold text-dark m-0">Historial de Pedidos</h5>
                     <div class="d-flex gap-2 w-100 w-md-auto">
                         <select v-model="orderFilter" @change="loadOrders" class="form-select border-0 bg-light shadow-sm rounded-pill w-auto cursor-pointer">
@@ -415,32 +387,19 @@ onMounted(async () => {
                         <button class="btn btn-light rounded-circle shadow-sm" @click="loadOrders"><i class="fas fa-sync-alt text-primary"></i></button>
                     </div>
                  </div>
-
                  <div class="table-responsive">
                     <table class="table align-middle table-hover mb-0">
                         <thead class="bg-light">
-                            <tr>
-                                <th class="text-secondary small text-uppercase border-0 ps-4 rounded-start">Fecha</th>
-                                <th class="text-secondary small text-uppercase border-0">Cliente</th>
-                                <th class="text-secondary small text-uppercase border-0">Hijo</th>
-                                <th class="text-secondary small text-uppercase border-0">Total</th>
-                                <th class="text-secondary small text-uppercase border-0">Estado</th>
-                                <th class="text-secondary small text-uppercase border-0 pe-4 rounded-end text-end">Detalle</th>
-                            </tr>
+                            <tr><th class="text-secondary small text-uppercase border-0 ps-4 rounded-start">Fecha</th><th class="text-secondary small text-uppercase border-0">Cliente</th><th class="text-secondary small text-uppercase border-0">Hijo</th><th class="text-secondary small text-uppercase border-0">Total</th><th class="text-secondary small text-uppercase border-0">Estado</th><th class="text-secondary small text-uppercase border-0 pe-4 rounded-end text-end">Detalle</th></tr>
                         </thead>
                         <tbody>
                             <tr v-for="order in filteredOrders" :key="order.id">
                                 <td class="ps-4 text-muted fw-medium">{{ formatDate(order.fecha) }}</td>
-                                <td>
-                                    <div class="fw-bold text-dark">{{ order.padre_nombre }}</div>
-                                    <small class="text-muted">{{ order.padre_email }}</small>
-                                </td>
+                                <td><div class="fw-bold text-dark">{{ order.padre_nombre }}</div><small class="text-muted">{{ order.padre_email }}</small></td>
                                 <td><span class="badge bg-light text-dark border rounded-pill px-3">{{ order.hijo_nombre }}</span></td>
                                 <td class="fw-bold text-success">{{ formatCurrency(order.costo_total) }}</td>
                                 <td><span :class="['badge', 'rounded-pill', 'px-3', order.estado === 'Confirmada' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis']">{{ order.estado }}</span></td>
-                                <td class="text-end pe-4">
-                                    <button class="btn btn-icon btn-light text-info" @click="showOrderDetail(order)"><i class="fas fa-eye"></i></button>
-                                </td>
+                                <td class="text-end pe-4"><button class="btn btn-icon btn-light text-info" @click="showOrderDetail(order)"><i class="fas fa-eye"></i></button></td>
                             </tr>
                         </tbody>
                     </table>
@@ -483,4 +442,6 @@ onMounted(async () => {
 .cursor-pointer { cursor: pointer; }
 .fade-in { animation: fadeIn 0.4s ease-in-out; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.ls-1 { letter-spacing: 1px; }
 </style>
