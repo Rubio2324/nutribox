@@ -24,19 +24,18 @@ const weeks = computed(() => {
     let currentWeek = [];
     let currentDate = new Date(firstDayOfMonth);
 
-    // Ajustar al primer lunes si el mes no empieza en lunes (opcional, aquí mostramos días naturales)
-    // Iteramos día por día
+    // 1. Generar todas las semanas del mes
     while (currentDate <= lastDayOfMonth) {
         const dayOfWeek = currentDate.getDay(); // 0 Dom, 6 Sab
         
-        // Solo nos interesan Lunes (1) a Viernes (5) para loncheras escolares
+        // Solo días hábiles (Lunes a Viernes)
         if (dayOfWeek >= 1 && dayOfWeek <= 5) {
-            // Verificar si hay lonchera para este día
             const dateStr = currentDate.toISOString().split('T')[0];
+            // Usamos una comparación segura de fechas
             const lunchbox = lunchboxes.value.find(lb => lb.fecha === dateStr);
             
             currentWeek.push({
-                date: new Date(currentDate),
+                date: new Date(currentDate), // Objeto fecha real
                 dateStr: dateStr,
                 dayName: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][dayOfWeek],
                 dayNumber: currentDate.getDate(),
@@ -44,7 +43,7 @@ const weeks = computed(() => {
             });
         }
 
-        // Si es viernes o fin de mes, cerramos la semana
+        // Cerrar semana si es Viernes o fin de mes
         if (dayOfWeek === 5 || currentDate.getTime() === lastDayOfMonth.getTime()) {
             if (currentWeek.length > 0) {
                 weeksArray.push({ id: weeksArray.length + 1, days: currentWeek });
@@ -53,6 +52,24 @@ const weeks = computed(() => {
         }
         
         currentDate.setDate(currentDate.getDate() + 1);
+    }
+    
+    // 2. Lógica de Filtrado: ¿Debemos ocultar semanas pasadas?
+    const today = new Date();
+    today.setHours(0,0,0,0); // Normalizar hoy a las 00:00
+    
+    // Solo filtramos si estamos visualizando el MES y AÑO actuales
+    const isViewingCurrentMonth = (today.getMonth() === month) && (today.getFullYear() === year);
+
+    if (isViewingCurrentMonth) {
+        return weeksArray.filter(week => {
+            // Obtenemos el último día de la semana (generalmente el Viernes)
+            const lastDayOfWeek = week.days[week.days.length - 1].date;
+            lastDayOfWeek.setHours(23, 59, 59, 999); // Final del día
+            
+            // Si el viernes de esa semana ya pasó (es menor a hoy), ocultamos la semana
+            return lastDayOfWeek >= today;
+        });
     }
     
     return weeksArray;
@@ -81,7 +98,7 @@ const loadData = async () => {
     try {
         userHijos.value = await apiService.get('/children?usuario_id=' + user.id);
         if (userHijos.value.length > 0) {
-            selectedHijoId.value = userHijos.value[0].id; // Seleccionar el primero por defecto
+            selectedHijoId.value = userHijos.value[0].id; 
             await loadLunchboxes();
         } else {
             isLoading.value = false;
@@ -96,17 +113,13 @@ const loadLunchboxes = async () => {
     if (!selectedHijoId.value) return;
     isLoading.value = true;
     try {
-        // Cargamos TODAS las loncheras del hijo (en un caso real, el backend debería filtrar por rango de fechas)
-        // Por ahora filtramos en el frontend para simplificar
         const allLunchboxes = await apiService.getLunchboxes(selectedHijoId.value);
         
-        // Filtrar solo las del mes actual
+        // Filtrar por mes visualizado
         const y = currentMonth.value.getFullYear();
         const m = currentMonth.value.getMonth();
         
         lunchboxes.value = allLunchboxes.filter(lb => {
-            const d = new Date(lb.fecha);
-            // Ajuste de zona horaria simplificado (split)
             const [ly, lm] = lb.fecha.split('-'); 
             return parseInt(ly) === y && (parseInt(lm) - 1) === m;
         });
@@ -119,13 +132,10 @@ const loadLunchboxes = async () => {
 };
 
 const planForDate = (dateStr) => {
-    // Redirigir a crear lonchera con la fecha pre-seleccionada
     router.push(`/crear-lonchera?hijoId=${selectedHijoId.value}&date=${dateStr}`);
 };
 
 const viewLunchbox = (id) => {
-    // Redirigir al detalle (o abrir modal si tuvieramos acceso directo al componente)
-    // Por ahora mandamos a "Mis Loncheras" que es donde se gestionan
     router.push('/mis-loncheras');
 };
 
@@ -143,11 +153,11 @@ onMounted(loadData);
             </div>
             
             <div class="d-flex gap-2 bg-white p-1 rounded-pill shadow-sm">
-                <button class="btn btn-light rounded-circle" @click="prevMonth"><i class="fas fa-chevron-left"></i></button>
+                <button class="btn btn-light rounded-circle" @click="prevMonth" title="Mes Anterior"><i class="fas fa-chevron-left"></i></button>
                 <select class="form-select border-0 bg-transparent fw-bold text-center" v-model="selectedHijoId" style="width: 180px; cursor: pointer;">
                     <option v-for="h in userHijos" :key="h.id" :value="h.id">{{ h.nombre }}</option>
                 </select>
-                <button class="btn btn-light rounded-circle" @click="nextMonth"><i class="fas fa-chevron-right"></i></button>
+                <button class="btn btn-light rounded-circle" @click="nextMonth" title="Mes Siguiente"><i class="fas fa-chevron-right"></i></button>
             </div>
         </div>
 
@@ -157,9 +167,10 @@ onMounted(loadData);
 
         <div v-else class="planner-container">
             
-            <div v-for="week in weeks" :key="week.id" class="mb-4">
-                <h6 class="fw-bold text-muted text-uppercase small ls-1 mb-3 ps-1">
-                    <i class="far fa-calendar-check me-2"></i>Semana {{ week.id }} del Mes
+            <div v-for="week in weeks" :key="week.id" class="mb-4 animate-slide-up">
+                <h6 class="fw-bold text-muted text-uppercase small ls-1 mb-3 ps-1 d-flex align-items-center">
+                    <span class="bg-primary-nb text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 24px; height: 24px; font-size: 0.7rem;">{{ week.id }}</span>
+                    Semana del {{ week.days[0].dayNumber }} al {{ week.days[week.days.length-1].dayNumber }}
                 </h6>
                 
                 <div class="row row-cols-2 row-cols-md-5 g-3">
@@ -172,7 +183,7 @@ onMounted(loadData);
                                     <i class="fas fa-check-circle text-success"></i>
                                 </div>
                                 <div class="mt-auto text-center">
-                                    <div class="bg-success-subtle text-success rounded-3 py-2 px-1 small fw-bold">
+                                    <div class="bg-success-subtle text-success rounded-3 py-2 px-1 small fw-bold text-truncate">
                                         <i class="fas fa-utensils me-1"></i> Lista
                                     </div>
                                     <small class="d-block mt-1 text-muted" style="font-size: 0.65rem;">
@@ -196,8 +207,15 @@ onMounted(loadData);
                 </div>
             </div>
 
-            <div v-if="weeks.length === 0" class="text-center p-5 text-muted">
-                No hay días hábiles (Lun-Vie) en este mes para mostrar.
+            <div v-if="weeks.length === 0" class="text-center p-5">
+                <div class="bg-light rounded-4 p-4 d-inline-block">
+                    <i class="fas fa-calendar-check fa-3x text-success opacity-50 mb-3"></i>
+                    <h5 class="fw-bold text-dark">¡Todo al día!</h5>
+                    <p class="text-muted small mb-0">Ya han pasado todas las semanas de este mes.</p>
+                    <button class="btn btn-link text-primary fw-bold mt-2 text-decoration-none" @click="nextMonth">
+                        Planificar siguiente mes <i class="fas fa-arrow-right ms-1"></i>
+                    </button>
+                </div>
             </div>
 
         </div>
@@ -208,6 +226,7 @@ onMounted(loadData);
 .ls-1 { letter-spacing: 1px; }
 .bg-light-subtle { background-color: #f8f9fa !important; }
 .bg-success-subtle { background-color: #e8f5e9 !important; }
+.bg-primary-nb { background-color: #4CAF50 !important; }
 
 .day-card {
     border-radius: 16px;
@@ -242,4 +261,7 @@ onMounted(loadData);
     width: 35px; height: 35px;
     transition: all 0.2s;
 }
+
+.animate-slide-up { animation: slideUp 0.4s ease-out forwards; }
+@keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 </style>
