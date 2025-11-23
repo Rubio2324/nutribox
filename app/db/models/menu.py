@@ -9,7 +9,8 @@ class MenuPredeterminado(Base):
     nombre: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     descripcion: Mapped[str | None] = mapped_column(String(255), nullable=True)
     imagen_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    seccion: Mapped[str] = mapped_column(String(50), default="Recomendados") # <-- NUEVO CAMPO
+    seccion: Mapped[str] = mapped_column(String(50), default="Recomendados")
+    etiqueta: Mapped[str | None] = mapped_column(String(50), nullable=True) # <-- NUEVO CAMPO (El badge personalizable)
     
     items = relationship("MenuPredeterminadoItem", back_populates="menu", cascade="all, delete-orphan")
 

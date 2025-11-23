@@ -247,9 +247,9 @@ onMounted(() => { loadMenus(); });
                                     
                                     <div class="position-absolute top-0 start-0 w-100 h-100 bg-gradient-fade"></div>
 
-                                    <div v-if="sectionName === 'Recomendados' || sectionName === 'Premium'" class="position-absolute top-0 start-0 m-3">
-                                        <span class="badge glass-badge text-white shadow-sm rounded-pill fw-bold px-3 py-2">
-                                            <i class="fas fa-star text-warning me-1"></i> Top
+                                                                        <div v-if="menu.etiqueta" class="position-absolute top-0 start-0 m-3">
+                                        <span class="badge glass-badge text-white shadow-sm rounded-pill fw-bold px-3 py-2 backdrop-blur">
+                                            {{ menu.etiqueta }}
                                         </span>
                                     </div>
 
@@ -367,3 +367,4 @@ onMounted(() => { loadMenus(); });
 .animate-slide-up { animation: fadeInUp 0.6s ease-out; }
 @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 </style>
+

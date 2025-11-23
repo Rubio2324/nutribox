@@ -58,7 +58,10 @@ const filteredFoods = computed(() => {
 
 const filteredMenus = computed(() => {
     if (!searchMenu.value) return predeterminedMenus.value;
-    return predeterminedMenus.value.filter(m => m.nombre.toLowerCase().includes(searchMenu.value.toLowerCase()));
+    return predeterminedMenus.value.filter(m => 
+        m.nombre.toLowerCase().includes(searchMenu.value.toLowerCase()) ||
+        (m.seccion && m.seccion.toLowerCase().includes(searchMenu.value.toLowerCase()))
+    );
 });
 
 const filteredOrders = computed(() => {
@@ -126,15 +129,34 @@ const showEditFoodModal = async (f) => {
 const toggleFoodStatus = async (f) => { await apiService.patch('/foods/' + f.id, { activo: !f.activo }); loadFoods(); }
 const deleteFoodPermanently = async (f) => { if ((await Swal.fire({ title: '¿Borrar?', text: 'Se eliminará de la BD', icon: 'error', showCancelButton: true, confirmButtonColor: '#d33' })).isConfirmed) { await apiService.deleteFoodHard(f.id); loadFoods(); } }
 
+// --- MENÚS (ACTUALIZADO CON ETIQUETA) ---
 const showAddMenuModal = async () => {
     const { value } = await Swal.fire({
         title: "Crear Menú",
-        html: `<input id="menu-nombre" class="form-control mb-2" placeholder="Nombre"><input id="menu-seccion" class="form-control mb-2" placeholder="Sección (Ej: Sopas, Premium, Veggie)" list="secciones-list"><datalist id="secciones-list"><option value="Recomendados"><option value="Vegetariano"><option value="Altos en Proteína"><option value="Especiales"></datalist><textarea id="menu-desc" class="form-control mb-2" placeholder="Descripción"></textarea><input id="menu-img" class="form-control" placeholder="URL Imagen">`,
+        html: `
+            <input id="menu-nombre" class="form-control mb-2" placeholder="Nombre">
+            <input id="menu-seccion" class="form-control mb-2" placeholder="Sección (Ej: Sopas, Premium)" list="secciones-list">
+            <datalist id="secciones-list">
+                <option value="Recomendados">
+                <option value="Vegetariano">
+                <option value="Altos en Proteína">
+                <option value="Bogotano">
+            </datalist>
+            <input id="menu-etiqueta" class="form-control mb-2" placeholder="Etiqueta Visual (Ej: Nuevo 🔥, Top ⭐)">
+            <textarea id="menu-desc" class="form-control mb-2" placeholder="Descripción"></textarea>
+            <input id="menu-img" class="form-control" placeholder="URL Imagen">
+        `,
         showCancelButton: true, confirmButtonText: 'Crear',
         preConfirm: () => {
             const nombre = document.getElementById('menu-nombre').value;
             if (!nombre) Swal.showValidationMessage('Nombre requerido');
-            return { nombre: nombre, seccion: document.getElementById('menu-seccion').value || "Recomendados", descripcion: document.getElementById('menu-desc').value, imagen_url: document.getElementById('menu-img').value }
+            return { 
+                nombre: nombre, 
+                seccion: document.getElementById('menu-seccion').value || "Recomendados",
+                etiqueta: document.getElementById('menu-etiqueta').value || null,
+                descripcion: document.getElementById('menu-desc').value, 
+                imagen_url: document.getElementById('menu-img').value 
+            }
         }
     });
     if (value) { try { await apiService.createMenu(value); Swal.fire('Creado', 'Menú creado', 'success'); loadPredeterminedMenus(); } catch (error) { Swal.fire('Error', error.message, 'error'); } }
@@ -143,9 +165,32 @@ const showAddMenuModal = async () => {
 const showEditMenuModal = async (menu) => {
     const { value } = await Swal.fire({
         title: "Editar Menú",
-        html: `<label class="w-100 text-start">Nombre</label><input id="edit-menu-nombre" class="form-control mb-2" value="${menu.nombre}"><label class="w-100 text-start">Sección</label><input id="edit-menu-seccion" class="form-control mb-2" value="${menu.seccion}" list="secciones-list"><label class="w-100 text-start">Descripción</label><textarea id="edit-menu-desc" class="form-control mb-2">${menu.descripcion || ''}</textarea><label class="w-100 text-start">URL Imagen</label><input id="edit-menu-img" class="form-control" value="${menu.imagen_url || ''}">`,
+        html: `
+            <label class="w-100 text-start fw-bold small">Nombre</label>
+            <input id="edit-menu-nombre" class="form-control mb-2" value="${menu.nombre}">
+            
+            <label class="w-100 text-start fw-bold small">Sección</label>
+            <input id="edit-menu-seccion" class="form-control mb-2" value="${menu.seccion || 'Recomendados'}" list="secciones-list">
+            
+            <label class="w-100 text-start fw-bold small">Etiqueta Visual</label>
+            <input id="edit-menu-etiqueta" class="form-control mb-2" value="${menu.etiqueta || ''}" placeholder="Ej: ¡Oferta!">
+            
+            <label class="w-100 text-start fw-bold small">Descripción</label>
+            <textarea id="edit-menu-desc" class="form-control mb-2">${menu.descripcion || ''}</textarea>
+            
+            <label class="w-100 text-start fw-bold small">URL Imagen</label>
+            <input id="edit-menu-img" class="form-control" value="${menu.imagen_url || ''}">
+        `,
         showCancelButton: true, confirmButtonText: 'Guardar',
-        preConfirm: () => { return { nombre: document.getElementById('edit-menu-nombre').value, seccion: document.getElementById('edit-menu-seccion').value, descripcion: document.getElementById('edit-menu-desc').value, imagen_url: document.getElementById('edit-menu-img').value } }
+        preConfirm: () => { 
+            return { 
+                nombre: document.getElementById('edit-menu-nombre').value, 
+                seccion: document.getElementById('edit-menu-seccion').value,
+                etiqueta: document.getElementById('edit-menu-etiqueta').value,
+                descripcion: document.getElementById('edit-menu-desc').value, 
+                imagen_url: document.getElementById('edit-menu-img').value 
+            } 
+        }
     });
     if (value) { try { await apiService.updateMenu(menu.id, value); Swal.fire('Actualizado', 'Menú actualizado', 'success'); loadPredeterminedMenus(); } catch (error) { Swal.fire('Error', error.message, 'error'); } }
 };
@@ -341,7 +386,11 @@ onMounted(async () => {
                                  </div>
                              </div>
                              <div class="card-body p-3">
-                                 <div class="mb-2"><span class="badge bg-light text-dark border">{{ menu.seccion }}</span></div><h6 class="fw-bold text-dark mb-1">{{ menu.nombre }}</h6>
+                                 <div class="mb-2">
+                                     <span class="badge bg-light text-dark border me-1">{{ menu.seccion }}</span>
+                                     <span v-if="menu.etiqueta" class="badge bg-warning text-dark">{{ menu.etiqueta }}</span>
+                                 </div>
+                                 <h6 class="fw-bold text-dark mb-1">{{ menu.nombre }}</h6>
                                  <p class="text-muted small text-truncate mb-3">{{ menu.descripcion || 'Sin descripción' }}</p>
                                  <div class="d-flex justify-content-end gap-2">
                                      <button class="btn btn-sm btn-light rounded-pill px-3" @click="showEditMenuItems(menu)">Items</button>
@@ -435,4 +484,3 @@ onMounted(async () => {
 .fade-in { animation: fadeIn 0.4s ease-in-out; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 </style>
-

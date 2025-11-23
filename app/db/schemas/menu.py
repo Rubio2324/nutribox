@@ -18,21 +18,24 @@ class MenuPredeterminadoCreate(BaseModel):
     nombre: str = Field(min_length=3, max_length=100)
     descripcion: str | None = Field(None, max_length=255)
     imagen_url: str | None = None
-    seccion: str = "Recomendados" # <-- NUEVO
+    seccion: str = "Recomendados"
+    etiqueta: str | None = None # <-- NUEVO
     items: list[MenuItemCreate] = []
 
 class MenuPredeterminadoUpdate(BaseModel):
     nombre: str | None = Field(None, min_length=3, max_length=100)
     descripcion: str | None = Field(None, max_length=255)
     imagen_url: str | None = None
-    seccion: str | None = None # <-- NUEVO
+    seccion: str | None = None
+    etiqueta: str | None = None # <-- NUEVO
 
 class MenuPredeterminadoRead(ORMModel):
     id: int
     nombre: str
     descripcion: str | None
     imagen_url: str | None
-    seccion: str # <-- NUEVO
+    seccion: str
+    etiqueta: str | None # <-- NUEVO
     items: list[MenuItemRead] = []
 
 class MenuPredeterminadoDetail(MenuPredeterminadoRead):
