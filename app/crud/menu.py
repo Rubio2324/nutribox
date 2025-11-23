@@ -45,7 +45,7 @@ def create_menu(db: Session, payload: MenuPredeterminadoCreate) -> MenuPredeterm
         raise ValueError("Ya existe un menú con este nombre.")
 
     # Crea el menú base
-    menu = MenuPredeterminado(nombre=payload.nombre, descripcion=payload.descripcion, imagen_url=payload.imagen_url)
+    menu = MenuPredeterminado(nombre=payload.nombre, descripcion=payload.descripcion, imagen_url=payload.imagen_url, seccion=payload.seccion)
     db.add(menu)
     db.flush() 
 
@@ -158,3 +158,4 @@ def calculate_menu_nutrition(menu: MenuPredeterminado) -> dict:
         "carbohidratos": round(total_carb, 2),
         "costo_total": round(total_cost, 2)
     }
+

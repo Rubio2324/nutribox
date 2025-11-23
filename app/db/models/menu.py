@@ -8,7 +8,8 @@ class MenuPredeterminado(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     nombre: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     descripcion: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    imagen_url: Mapped[str | None] = mapped_column(String(500), nullable=True) # <-- AÑADIDO
+    imagen_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    seccion: Mapped[str] = mapped_column(String(50), default="Recomendados") # <-- NUEVO CAMPO
     
     items = relationship("MenuPredeterminadoItem", back_populates="menu", cascade="all, delete-orphan")
 
