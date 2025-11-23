@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+﻿from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.db.models.lunchbox import Lonchera, LoncheraAlimento
 from app.db.models.core_models import Hijo
@@ -41,6 +41,15 @@ def create(db: Session, payload) -> Lonchera:
 def update(db: Session, obj: Lonchera, payload) -> Lonchera:
     data = payload.model_dump(exclude_none=True)
     
+    # VALIDACIÓN DE SEGURIDAD: Si se intenta CONFIRMAR, verificar alimentos activos
+    if "estado" in data and data["estado"] == "Confirmada":
+        # Verificar cada item de la lonchera
+        for item in obj.items:
+            # Recargar el alimento para asegurar estado fresco
+            alimento = db.get(Alimento, item.alimento_id)
+            if not alimento or not alimento.activo:
+                raise ValueError(f"No se puede confirmar: '{alimento.nombre if alimento else 'Item'}' ya no está disponible.")
+
     if "direccion_id" in data and data["direccion_id"]:
         direccion = db.get(Direccion, data["direccion_id"])
         if not direccion:

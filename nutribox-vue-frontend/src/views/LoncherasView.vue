@@ -178,6 +178,20 @@ async function deleteLunchbox(id) {
 }
 
 async function confirmLunchbox(id) {
+    // 1. Validación de items inactivos
+    const lb = lunchboxes.value.find(l => l.id === id);
+    if (lb && lb.items && lb.items.some(i => i.activo === false)) {
+        const names = lb.items.filter(i => i.activo === false).map(i => i.nombre).join(", ");
+        Swal.fire({
+            title: 'Contiene items no disponibles',
+            html: `<div class="alert alert-danger text-start"><i class="fas fa-times-circle me-1"></i> ${names}</div><p class="small">Elimina la lonchera y crea una nueva.</p>`,
+            icon: 'error',
+            confirmButtonColor: '#d33'
+        });
+        return;
+    }
+
+    // 2. Confirmación
     if ((await Swal.fire({ 
         title: "¿Confirmar?", 
         text: "Quedará lista para entrega.", 
@@ -193,7 +207,7 @@ async function confirmLunchbox(id) {
             Swal.fire('¡Listo!', 'Lonchera confirmada exitosamente.', 'success');
             loadLunchboxes();
         } catch (error) {
-            Swal.fire('Error', 'No se pudo confirmar.', 'error');
+            Swal.fire('Bloqueo de Seguridad', error.message, 'error');
         }
     }
 }
@@ -337,5 +351,7 @@ onMounted(() => { loadLunchboxes(); });
 /* Asegura que los estilos del modal sean correctos */
 :deep(.swal2-html-container) .form-label { text-align: left !important; width: 100% !important; margin-bottom: .25rem; }
 </style>
+
+
 
 
