@@ -116,6 +116,53 @@ async function addMenuToProfile(menuDetail) {
     });
 
     if (!swalResult) return;
+
+    // --- INICIO: VALIDACIÓN DE RESTRICCIONES ---
+    try {
+        Swal.fire({ title: 'Verificando restricciones...', didOpen: () => Swal.showLoading() });
+        const restricciones = await apiService.getRestrictions(swalResult.hijoId);
+        const warnings = [];
+
+        menuDetail.items.forEach(item => {
+            const foodName = item.alimento ? item.alimento.nombre : 'Desconocido';
+            const foodId = item.alimento_id;
+
+            // 1. Verificar Alergias (ID exacto)
+            const esAlergico = restricciones.some(r => r.tipo === 'alergia' && r.alimento_id === foodId);
+            if (esAlergico) {
+                warnings.push(`\u26A0 <strong>ALERGIA CRÍTICA:</strong> Contiene ${foodName}`);
+            }
+
+            // 2. Verificar Prohibidos (Texto)
+            const prohibidos = restricciones.filter(r => r.tipo === 'prohibido' && r.texto);
+            prohibidos.forEach(p => {
+                if (foodName.toLowerCase().includes(p.texto.toLowerCase())) {
+                    warnings.push(`\uD83D\uDEAB <strong>Prohibido:</strong> ${foodName} contiene "${p.texto}"`);
+                }
+            });
+        });
+
+        if (warnings.length > 0) {
+            const confirm = await Swal.fire({
+                title: '¡Riesgo de Salud Detectado!',
+                html: `<div class="text-start alert alert-danger small">${warnings.join('<br>')}</div><p class="small">Este menú contiene alimentos no permitidos para el hijo seleccionado.</p><strong>¿Deseas asignarlo de todas formas?</strong>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Sí, acepto el riesgo',
+                cancelButtonText: 'Cancelar',
+                focusCancel: true,
+                customClass: { popup: 'rounded-4' }
+            });
+
+            if (!confirm.isConfirmed) return;
+        }
+    } catch (error) {
+        console.error(error);
+        await Swal.fire('Advertencia', 'No se pudieron verificar las restricciones automáticamente. Revisa los ingredientes manualmente.', 'info');
+    }
+    // --- FIN VALIDACIÓN ---
      
     try {
          Swal.fire({ title: 'Agregando...', didOpen: () => Swal.showLoading() });

@@ -36,7 +36,6 @@ const fetchHijos = async () => {
         imagen_url: detail.imagen_url,
         restricciones_count: detail.restricciones.length,
         loncheras_activas: detail.loncheras_recientes.filter(l => l.estado !== 'Archivada').length,
-        // Pasamos el dato de calorías a la tarjeta
         promedio_calorias: detail.estadisticas ? detail.estadisticas.promedio_calorias : 0
     }));
     
@@ -56,8 +55,8 @@ const openChildModal = async (hijoToEdit = null) => {
     const defaultFecha = hijoToEdit ? (hijoToEdit.fecha_nacimiento || '') : '';
     const defaultImg = hijoToEdit ? (hijoToEdit.imagen_url || '') : '';
 
-        // Obtener fecha de hoy para el límite máximo (YYYY-MM-DD)
-    const today = new Date().toISOString().split("T")[0];
+    // Obtener fecha de hoy para el límite máximo (YYYY-MM-DD)
+    const today = new Date().toISOString().split('T')[0];
 
     const { value: formValues } = await Swal.fire({
         title: title,
@@ -86,7 +85,7 @@ const openChildModal = async (hijoToEdit = null) => {
             }
 
             // Validación fecha futura
-            if (new Date(fecha) > new Date()) {
+            if (fecha > today) {
                 Swal.showValidationMessage("🚫 La fecha no puede ser futura.");
                 return false;
             }
@@ -181,4 +180,3 @@ onMounted(() => { fetchHijos(); });
 .card-shadow { box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
 .border-dashed { border-style: dashed !important; }
 </style>
-
