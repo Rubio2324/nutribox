@@ -67,8 +67,8 @@ async function loadMenus() {
 
 async function showMenuDetail(menu) {
     const itemsList = menu.items.map(item =>
-        `<li class="list-group-item d-flex justify-content-between align-items-center border-0 px-0 py-2">
-            <span class="fw-medium text-secondary"><i class="fas fa-check text-success me-2"></i>${item.alimento?.nombre || 'Item'}</span>
+        `<li class="list-group-item d-flex justify-content-between align-items-center border-0 px-0 py-2 bg-transparent">
+            <span class="fw-medium text-secondary"><i class="fas fa-check-circle text-success me-2"></i>${item.alimento?.nombre || 'Item'}</span>
             <span class="badge bg-light text-dark border">${item.cantidad}x</span>
         </li>`
     ).join("");
@@ -80,46 +80,46 @@ async function showMenuDetail(menu) {
         title: `<h4 class="fw-bold text-dark mb-0">${menu.nombre}</h4>`,
         html: `
             <div class="text-center mb-4 position-relative">
-                <img src="${modalImage}" class="rounded-4 shadow w-100" style="height: 220px; object-fit: cover;">
+                <img src="${modalImage}" class="rounded-4 shadow-lg w-100" style="height: 220px; object-fit: cover;">
                 <div class="position-absolute bottom-0 end-0 m-3">
-                     <span class="badge bg-white text-success shadow-sm px-3 py-2 rounded-pill fs-6 fw-bold">${formatCurrency(menu.costo_total || 0)}</span>
+                     <span class="badge bg-dark text-warning shadow-sm px-3 py-2 rounded-pill fs-6 fw-bold border border-warning">${formatCurrency(menu.costo_total || 0)}</span>
                 </div>
             </div>
             
-            <p class="text-muted fst-italic px-2">"${menu.descripcion || 'Sin descripción.'}"</p>
+            <p class="text-muted fst-italic px-2 mb-4">"${menu.descripcion || 'Sin descripción.'}"</p>
             
-            <div class="row g-2 mb-3 text-center">
+            <div class="row g-2 mb-4 text-center">
                 <div class="col-4">
-                    <div class="p-2 bg-light rounded-3 border">
-                        <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Calorías</small>
-                        <strong class="text-danger"><i class="fas fa-fire me-1"></i>${(nutricion.calorias?.toFixed(0) || 0)}</strong>
+                    <div class="p-3 bg-danger-subtle rounded-4 border border-danger-subtle">
+                        <small class="d-block text-danger text-uppercase fw-bold" style="font-size: 0.65rem;">Calorías</small>
+                        <strong class="text-dark fs-5">${(nutricion.calorias?.toFixed(0) || 0)}</strong>
                     </div>
                 </div>
                 <div class="col-4">
-                    <div class="p-2 bg-light rounded-3 border">
-                         <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Proteína</small>
-                        <strong class="text-primary">${(nutricion.proteinas?.toFixed(0) || 0)}g</strong>
+                    <div class="p-3 bg-primary-subtle rounded-4 border border-primary-subtle">
+                         <small class="d-block text-primary text-uppercase fw-bold" style="font-size: 0.65rem;">Proteína</small>
+                        <strong class="text-dark fs-5">${(nutricion.proteinas?.toFixed(0) || 0)}g</strong>
                     </div>
                 </div>
                 <div class="col-4">
-                    <div class="p-2 bg-light rounded-3 border">
-                         <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Carbos</small>
-                        <strong class="text-warning-emphasis">${(nutricion.carbohidratos?.toFixed(0) || 0)}g</strong>
+                    <div class="p-3 bg-warning-subtle rounded-4 border border-warning-subtle">
+                         <small class="d-block text-warning-emphasis text-uppercase fw-bold" style="font-size: 0.65rem;">Carbos</small>
+                        <strong class="text-dark fs-5">${(nutricion.carbohidratos?.toFixed(0) || 0)}g</strong>
                     </div>
                 </div>
             </div>
 
-            <div class="text-start">
-                <h6 class="fw-bold text-secondary ms-1 mb-2">Ingredientes</h6>
-                <ul class="list-group list-group-flush mb-1">${itemsList}</ul>
+            <div class="text-start bg-light p-3 rounded-4 border">
+                <h6 class="fw-bold text-dark ms-1 mb-2">Ingredientes</h6>
+                <ul class="list-group list-group-flush mb-0 bg-transparent">${itemsList}</ul>
             </div>
         `,
         showCancelButton: true,
         confirmButtonText: 'Agregar a Lonchera',
-        confirmButtonColor: '#4CAF50',
+        confirmButtonColor: '#10b981', // Verde esmeralda moderno
         cancelButtonText: 'Cerrar',
         cancelButtonColor: '#9ca3af',
-        width: 500,
+        width: 550,
         customClass: { popup: 'rounded-5 p-4' }
     }).then((result) => {
         if (result.isConfirmed) addMenuToProfile(menu);
@@ -131,7 +131,6 @@ async function addMenuToProfile(menuDetail) {
          return Swal.fire({ icon: 'info', title: 'Plan Básico', text: 'Actualiza a Estándar para agregar menús predeterminados.', confirmButtonColor: '#4CAF50'});
      }
      
-     // --- REUTILIZACIÓN DE LÓGICA DE AGREGADO ---
      let userHijos = [], userDirecciones = [];
      try {
         Swal.fire({ title: 'Cargando...', didOpen: () => Swal.showLoading() });
@@ -156,7 +155,7 @@ async function addMenuToProfile(menuDetail) {
     const { value: swalResult } = await Swal.fire({
         title: `Agregar ${menuDetail.nombre}`,
         html: `${hijoSelectHtml}<label class="form-label text-secondary small fw-bold w-100 text-start">Fecha de entrega</label><input type="date" id="swal-fecha-select" class="form-control bg-light border-0 mb-2" value="${new Date().toISOString().split("T")[0]}" min="${new Date().toISOString().split("T")[0]}">${direccionSelectHtml}`,
-        showCancelButton: true, confirmButtonColor: "#4CAF50", cancelButtonColor: "#9ca3af", confirmButtonText: 'Confirmar',
+        showCancelButton: true, confirmButtonColor: "#10b981", cancelButtonColor: "#9ca3af", confirmButtonText: 'Confirmar',
         customClass: { popup: 'rounded-5 p-4' },
         preConfirm: () => {
             const hId = userHijos.length === 1 ? userHijos[0].id : document.getElementById('swal-hijo-select').value;
@@ -210,77 +209,86 @@ onMounted(() => { loadMenus(); });
 </script>
 
 <template>
-    <main class="flex-grow-1 p-4 bg-light-subtle">
+    <main class="flex-grow-1 p-4 bg-soft-gray">
         
         <div class="d-flex justify-content-between align-items-end mb-5">
             <div>
-                <h1 class="h3 fw-bold text-dark mb-1 ls-1">Recetario <span class="text-primary-nb">NutriBox</span></h1>
-                <p class="text-muted mb-0">Colecciones saludables diseñadas por expertos.</p>
+                <h1 class="h3 fw-bolder text-dark mb-1 ls-tight">Recetario <span class="text-gradient">NutriBox</span></h1>
+                <p class="text-secondary mb-0">Colecciones exclusivas diseñadas por expertos.</p>
             </div>
-            <div class="input-group shadow-sm rounded-pill overflow-hidden bg-white d-none d-md-flex" style="width: 300px;">
+            <div class="input-group shadow-sm rounded-pill overflow-hidden bg-white d-none d-md-flex border-0" style="width: 320px;">
                 <span class="input-group-text bg-white border-0 ps-4 text-muted"><i class="fas fa-search"></i></span>
-                <input v-model="searchTerm" type="text" class="form-control border-0 py-2" placeholder="Buscar menú o ingrediente...">
+                <input v-model="searchTerm" type="text" class="form-control border-0 py-2" placeholder="Buscar tu menú ideal...">
             </div>
         </div>
 
         <div v-if="isLoading" class="text-center p-5">
-            <div class="spinner-border text-primary-nb" role="status"></div>
+            <div class="spinner-border text-success" role="status"></div>
         </div>
 
         <div v-else class="menu-feed">
             
             <div v-for="(menus, sectionName) in menusBySection" :key="sectionName" class="section-block mb-5 animate-slide-up">
                 <div class="d-flex align-items-center mb-4">
-                    <h5 class="fw-bold text-dark mb-0 me-3">{{ sectionName }}</h5>
+                    <h5 class="fw-bold text-dark mb-0 me-3 d-flex align-items-center gap-2">
+                        <div class="section-indicator"></div>
+                        {{ sectionName }}
+                    </h5>
                     <div class="flex-grow-1 border-bottom opacity-10"></div>
-                    <button class="btn btn-link text-muted text-decoration-none small fw-bold">Ver todos <i class="fas fa-chevron-right ms-1" style="font-size: 0.7rem;"></i></button>
+                    <button class="btn btn-link text-muted text-decoration-none small fw-bold hover-underline">Ver todos <i class="fas fa-chevron-right ms-1" style="font-size: 0.7rem;"></i></button>
                 </div>
                 
                 <div class="horizontal-scroll-wrapper pb-4 px-1">
                     <div class="d-flex gap-4">
                         <div v-for="menu in menus" :key="menu.id" class="menu-card-wrapper">
                             
-                            <div class="card h-100 border-0 shadow-card rounded-4 overflow-hidden card-hover recipe-card" @click="showMenuDetail(menu)">
+                            <div class="card h-100 border-0 shadow-premium rounded-4 overflow-hidden card-hover recipe-card" @click="showMenuDetail(menu)">
                                 
                                 <div class="position-relative card-img-container">
                                     <img :src="menu.imagen_url || 'https://via.placeholder.com/300x200'" class="w-100 h-100 object-fit-cover transition-img">
                                     
-                                    <div class="position-absolute top-0 start-0 w-100 h-100 bg-gradient-fade"></div>
+                                    <div class="position-absolute top-0 start-0 w-100 h-100 bg-gradient-dark-bottom"></div>
 
-                                                                        <div v-if="menu.etiqueta" class="position-absolute top-0 start-0 m-3">
-                                        <span class="badge bg-warning text-dark shadow-sm rounded-pill fw-bold px-3 py-2">
+                                    <div v-if="menu.etiqueta" class="position-absolute top-0 start-0 m-3">
+                                        <span class="badge bg-warning text-dark shadow-lg rounded-pill fw-bold px-3 py-2 border border-white">
                                             {{ menu.etiqueta }}
                                         </span>
                                     </div>
 
                                     <div class="position-absolute bottom-0 start-0 w-100 p-3 text-white z-1">
-                                        <h6 class="fw-bold mb-1 text-truncate shadow-text fs-5">{{ menu.nombre }}</h6>
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge bg-white text-dark rounded-pill px-2 py-1 shadow-sm fw-bold" style="font-size: 0.75rem;">{{ formatCurrency(menu.costo_total) }}</span>
+                                        <h6 class="fw-bold mb-1 text-truncate text-shadow fs-5">{{ menu.nombre }}</h6>
+                                        <div class="d-flex align-items-center gap-2 mt-1">
+                                            <span class="badge glass-badge-light rounded-pill px-2 py-1 fw-medium">
+                                                {{ formatCurrency(menu.costo_total) }}
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div class="card-body p-3 d-flex flex-column">
+                                <div class="card-body p-3 d-flex flex-column bg-white">
                                     
                                     <div class="mb-3 flex-grow-1">
-                                        <ul class="list-unstyled small mb-0 d-flex flex-column gap-1">
+                                        <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
                                             <li v-for="item in menu.items.slice(0, 2)" :key="item.id" class="d-flex align-items-center text-secondary">
-                                                <i class="fas fa-check-circle text-success me-2 opacity-75" style="font-size: 0.8rem;"></i>
-                                                <span class="text-truncate fw-medium">{{ item.alimento?.nombre }}</span>
+                                                <div class="check-circle me-2">
+                                                    <i class="fas fa-check fa-xs"></i>
+                                                </div>
+                                                <span class="text-truncate fw-medium text-dark">{{ item.alimento?.nombre }}</span>
                                             </li>
                                             <li v-if="menu.items.length > 2" class="text-muted ms-4 fst-italic" style="font-size: 0.75rem;">
-                                                +{{ menu.items.length - 2 }} ingredientes más...
+                                                +{{ menu.items.length - 2 }} ingredientes más
                                             </li>
                                         </ul>
                                     </div>
 
-                                    <div class="d-flex justify-content-between align-items-center pt-2 border-top border-light">
-                                        <div class="d-flex align-items-center text-danger fw-bold small bg-danger-subtle px-2 py-1 rounded-pill">
-                                            <i class="fas fa-fire-alt me-1"></i> {{ menu.nutricion_total?.calorias.toFixed(0) }}
+                                    <div class="d-flex justify-content-between align-items-center pt-3 border-top border-light">
+                                        <div class="d-flex align-items-center gap-1">
+                                            <div class="fire-icon"><i class="fas fa-fire"></i></div>
+                                            <span class="fw-bold text-dark small">{{ menu.nutricion_total?.calorias.toFixed(0) }}</span>
+                                            <span class="text-muted small" style="font-size: 0.7rem;">kcal</span>
                                         </div>
                                         
-                                        <button class="btn btn-icon-soft rounded-circle" @click.stop="addMenuToProfile(menu)" title="Agregar">
+                                        <button class="btn btn-add-soft rounded-circle" @click.stop="addMenuToProfile(menu)" title="Agregar">
                                             <i class="fas fa-plus"></i>
                                         </button>
                                     </div>
@@ -301,71 +309,94 @@ onMounted(() => { loadMenus(); });
 </template>
 
 <style scoped>
-.bg-light-subtle { background-color: #f9fafb; }
-.bg-primary-subtle { background-color: #e3f2fd !important; }
-.text-primary-nb { color: #4CAF50; }
+.bg-soft-gray { background-color: #fcfcfc; }
+.text-gradient { background: linear-gradient(90deg, #10b981, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.text-gradient-danger { background: linear-gradient(90deg, #ef4444, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.ls-tight { letter-spacing: -0.5px; }
 
-.ls-1 { letter-spacing: -0.5px; }
+/* Section Styling */
+.section-indicator { width: 4px; height: 20px; background: #10b981; border-radius: 4px; }
+.hover-underline:hover { text-decoration: underline !important; }
 
-/* --- TARJETA ESTÉTICA --- */
+/* Card Styling */
 .recipe-card { 
     background: white;
-    border-radius: 20px;
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    border-radius: 24px; /* Bordes más curvos */
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Efecto rebote sutil */
 }
-.shadow-card { box-shadow: 0 4px 20px rgba(0,0,0,0.04); }
+.shadow-premium { box-shadow: 0 10px 30px -10px rgba(0,0,0,0.08); }
 
 .recipe-card:hover { 
-    transform: translateY(-8px); 
-    box-shadow: 0 15px 30px rgba(0,0,0,0.1); 
+    transform: translateY(-10px); 
+    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.15); 
 }
 
-.card-img-container { height: 180px; overflow: hidden; border-radius: 20px 20px 0 0; }
+.card-img-container { height: 200px; overflow: hidden; border-radius: 24px 24px 0 0; }
+.transition-img { transition: transform 0.7s ease; }
+.recipe-card:hover .transition-img { transform: scale(1.1); }
 
-.transition-img { transition: transform 0.6s ease; }
-.recipe-card:hover .transition-img { transform: scale(1.08); }
+/* Gradientes y Textos */
+.bg-gradient-dark-bottom { background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 40%, rgba(0,0,0,0) 100%); }
+.text-shadow { text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
 
-/* Degradado sutil sobre imagen para leer texto */
-.bg-gradient-fade { background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 60%); }
-.shadow-text { text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
-
-/* Badge de Cristal */
-.glass-badge {
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+/* Badges */
+.glass-badge-light {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(4px);
+    color: #1f2937;
+    border: 1px solid rgba(255, 255, 255, 0.5);
 }
 
-/* Botón Suave */
-.btn-icon-soft {
-    width: 36px; height: 36px;
+/* Ingredientes Check */
+.check-circle {
+    width: 18px; height: 18px;
+    background-color: #ecfdf5; /* Verde muy claro */
+    color: #10b981; /* Verde esmeralda */
+    border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    background-color: #f0fdf4; color: #4CAF50; border: 1px solid #dcfce7;
-    transition: all 0.2s;
 }
-.btn-icon-soft:hover {
-    background-color: #4CAF50; color: white; transform: scale(1.1);
+
+/* Icono Fuego */
+.fire-icon {
+    color: #ef4444; /* Rojo */
+    background-color: #fef2f2;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    margin-right: 4px;
 }
-.bg-danger-subtle { background-color: #FEF2F2; color: #DC2626; }
+
+/* Botón Añadir Suave */
+.btn-add-soft {
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    background-color: #f3f4f6; 
+    color: #374151;
+    border: none;
+    transition: all 0.3s ease;
+}
+.recipe-card:hover .btn-add-soft {
+    background-color: #10b981;
+    color: white;
+    transform: scale(1.1) rotate(90deg); /* Rotación juguetona */
+}
 
 /* Scroll Horizontal */
 .horizontal-scroll-wrapper {
     overflow-x: auto;
-    padding-bottom: 1.5rem; /* Espacio para la sombra del hover */
+    padding-bottom: 2rem; /* Más espacio para la sombra */
     -webkit-overflow-scrolling: touch;
     scroll-behavior: smooth;
 }
-/* Scrollbar invisible pero funcional */
 .horizontal-scroll-wrapper::-webkit-scrollbar { height: 0px; } 
 
 .menu-card-wrapper {
-    min-width: 260px;
-    width: 260px;
+    min-width: 290px;
+    width: 290px;
     flex-shrink: 0;
 }
 
-.animate-slide-up { animation: fadeInUp 0.6s ease-out; }
-@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.animate-slide-up { animation: slideUp 0.6s ease-out; }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 </style>
-
-
