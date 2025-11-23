@@ -73,6 +73,7 @@ class ChildDetail(BaseModel):
     # --- CAMPOS FALTANTES AGREGADOS ---
     fecha_nacimiento: date | None = None
     imagen_url: str | None = None
+    activo: bool = True # <-- NUEVO: Estado del alimento
 
 class NutricionTotal(BaseModel):
     calorias: float
@@ -89,6 +90,7 @@ class ItemNutricional(BaseModel):
     carbos: float
     costo: float
     imagen_url: str | None = None
+    activo: bool = True # <-- NUEVO: Estado del alimento
 
 class LunchboxDetailFull(BaseModel):
     id: int
@@ -116,3 +118,4 @@ class AdvancedStatsResponse(BaseModel):
     hijo_nombre: str
     consumo_diario: List[DailyStat]
     macro_porcentajes: MacroPct
+

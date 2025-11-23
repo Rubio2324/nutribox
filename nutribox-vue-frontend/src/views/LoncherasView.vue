@@ -95,20 +95,44 @@ async function viewDetail(id) {
     const detail = lunchboxes.value.find(lb => lb.id === id);
     if (!detail) return;
 
-    const itemsList = detail.items.map(item => 
-        `<li class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
-            <span><i class="fas fa-utensils text-muted me-2"></i>${item.nombre}</span>
-            <span class="badge bg-light text-dark border">${item.cantidad}x</span>
-         </li>`
-    ).join("");
+    // Detectar si hay alimentos inactivos (borrados)
+    const hasInactive = detail.items.some(item => item.activo === false);
+    let alertaHtml = '';
+
+    if (hasInactive) {
+        alertaHtml = `
+            <div class="alert alert-warning p-2 mb-3 small text-start border-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>Atención:</strong> Esta lonchera contiene alimentos que ya no están disponibles en el catálogo.
+            </div>
+        `;
+    }
+
+    const itemsList = detail.items.map(item => {
+        // Lógica de visualización por item
+        const isAvailable = item.activo !== false; // Si es undefined asumimos true por compatibilidad
+        
+        const badge = isAvailable 
+            ? `<span class="badge bg-light text-dark border">${item.cantidad}x</span>` 
+            : `<span class="badge bg-danger text-white">🚫 NO DISPONIBLE</span>`;
+            
+        const textClass = isAvailable ? 'text-dark fw-medium' : 'text-muted text-decoration-line-through';
+        const iconClass = isAvailable ? 'text-muted' : 'text-danger opacity-50';
+
+        return `<li class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
+            <span class="${textClass}"><i class="fas fa-utensils ${iconClass} me-2"></i>${item.nombre}</span>
+            ${badge}
+         </li>`;
+    }).join("");
     
     const modalImage = detail.cover_image || 'https://via.placeholder.com/150?text=Lonchera';
 
     Swal.fire({
         title: `<span class="text-primary-nb">Lonchera de ${detail.hijo_nombre}</span>`,
         html: `
+            ${alertaHtml}
             <div class="text-center position-relative">
-                <img src="${modalImage}" alt="Lonchera" class="rounded-4 shadow-sm mb-3" style="width: 100%; height: 180px; object-fit: cover;">
+                <img src="${modalImage}" alt="Lonchera" class="rounded-4 shadow-sm mb-3" style="width: 100%; height: 150px; object-fit: cover;">
             </div>
             <div class="text-start px-2">
                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -121,8 +145,6 @@ async function viewDetail(id) {
 
                 <div class="bg-light p-3 rounded-3">
                     <div class="d-flex justify-content-between mb-1"><span>Calorías:</span> <strong class="text-danger">${detail.total_calorias} kcal</strong></div>
-                    <div class="d-flex justify-content-between mb-1"><span>Proteínas:</span> <strong>${detail.nutricion_total.proteinas.toFixed(1)} g</strong></div>
-                    <div class="d-flex justify-content-between mb-1"><span>Carbohidratos:</span> <strong>${detail.nutricion_total.carbohidratos.toFixed(1)} g</strong></div>
                     <div class="d-flex justify-content-between border-top pt-2 mt-2"><span class="fs-5 fw-bold">Total:</span> <strong class="fs-5 text-success">${formatCurrency(detail.total_costo)}</strong></div>
                 </div>
             </div>
@@ -130,9 +152,7 @@ async function viewDetail(id) {
         width: 500,
         confirmButtonColor: "#4CAF50",
         confirmButtonText: "Cerrar",
-        customClass: {
-            popup: 'rounded-4'
-        }
+        customClass: { popup: 'rounded-4' }
     });
 }
 
@@ -317,3 +337,5 @@ onMounted(() => { loadLunchboxes(); });
 /* Asegura que los estilos del modal sean correctos */
 :deep(.swal2-html-container) .form-label { text-align: left !important; width: 100% !important; margin-bottom: .25rem; }
 </style>
+
+

@@ -103,7 +103,8 @@ def get_lunchbox_detail_full(db: Session, lunchbox_id: int) -> dict | None:
         Alimento.proteinas, 
         Alimento.carbos, 
         Alimento.costo,
-        Alimento.imagen_url 
+        Alimento.imagen_url,
+        Alimento.activo 
     ).join(Alimento, Alimento.id == LoncheraAlimento.alimento_id).where(LoncheraAlimento.lonchera_id == lunchbox_id)).all()
     
     items_data = [{
@@ -198,3 +199,4 @@ def get_advanced_statistics(db: Session, hijo_id: int) -> dict:
         "consumo_diario": consumo_diario,
         "macro_porcentajes": macro_porcentajes
     }
+
