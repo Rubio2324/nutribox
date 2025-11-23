@@ -1,4 +1,4 @@
-:root {
+﻿:root {
     --primary: #4CAF50;
     --primary-dark: #388E3C;
     --secondary: #FF9800;
@@ -20,4 +20,32 @@
 /* Estilos base si son necesarios */
 body {
   background-color: var(--bg-light); /* Fondo general */
+}
+
+/* --- RESPONSIVE TWEAKS --- */
+
+@media (max-width: 768px) {
+    /* SweetAlert Móvil */
+    div:where(.swal2-container) div:where(.swal2-popup) {
+        width: 92% !important;
+        padding: 1.5rem !important;
+    }
+    
+    /* Títulos más pequeños en móvil */
+    h1, .h1 { font-size: 1.75rem !important; }
+    h3, .h3 { font-size: 1.3rem !important; }
+    
+    /* Botones más fáciles de tocar */
+    .btn { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+    
+    /* Ajustes de Dashboard */
+    .welcome-section { padding: 1.5rem !important; }
+    .welcome-section h1 { font-size: 1.5rem !important; }
+    .action-card { padding: 1rem !important; }
+    
+    /* Scroll horizontal más suave */
+    .horizontal-scroll-wrapper {
+        padding-right: 1rem; /* Espacio al final */
+        scroll-padding-left: 1rem; /* Espacio al inicio */
+    }
 }

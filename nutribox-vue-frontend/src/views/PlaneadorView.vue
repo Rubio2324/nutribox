@@ -193,7 +193,7 @@ onMounted(loadData);
                     Semana del {{ week.days[0].dayNumber }} al {{ week.days[week.days.length-1].dayNumber }}
                 </h6>
                 
-                <div class="row row-cols-2 row-cols-md-5 g-3">
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3">
                     <div class="col" v-for="day in week.days" :key="day.dateStr">
                         
                         <div v-if="day.status" 
@@ -329,3 +329,4 @@ onMounted(loadData);
 .animate-slide-up { animation: slideUp 0.4s ease-out forwards; }
 @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 </style>
+

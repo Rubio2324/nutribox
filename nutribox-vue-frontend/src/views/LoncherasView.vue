@@ -340,7 +340,7 @@ onMounted(() => { loadLunchboxes(); });
                 </div>
 
                 <div class="row g-4">
-                    <div v-for="lb in group.items" :key="lb.id" class="col-md-6 col-lg-4 col-xl-3">
+                    <div v-for="lb in group.items" :key="lb.id" class="col-12 col-sm-6 col-lg-4 col-xl-3">
                         <div class="card h-100 border-0 shadow-sm card-hover overflow-hidden" style="border-radius: 20px;">
                             <div class="position-relative bg-light" style="height: 150px;">
                                 <img v-if="lb.cover_image" :src="lb.cover_image" class="w-100 h-100 object-fit-cover transition-scale">
@@ -399,3 +399,4 @@ onMounted(() => { loadLunchboxes(); });
 .animate-slide-up { animation: fadeInUp 0.5s ease-out forwards; }
 @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 </style>
+
