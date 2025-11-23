@@ -1,17 +1,18 @@
 ﻿from fastapi import APIRouter, HTTPException, status, Depends
 from sqlalchemy.orm import Session
-from sqlalchemy import text
+from sqlalchemy import text, select
 from pydantic import BaseModel
-from app.db.database import SessionLocal
-from sqlalchemy import select
+from app.db.database import SessionLocal, Base, engine
 from app.db.models.core_models import Usuario, Rol, Membresia
 from app.core.security import get_password_hash
 from app.core.deps import get_db
 
+# Importamos todos los modelos para asegurar que el metadata los reconozca al borrar/crear
+import app.db.models 
+
 router = APIRouter(prefix="/dev", tags=["dev"])
 
-# ---------- CREAR ADMIN ----------
-
+# --- 1. CREAR ADMIN (Endpoint existente) ---
 class AdminPayload(BaseModel):
     email: str
     password: str
@@ -23,10 +24,8 @@ def create_super_admin_web(payload: AdminPayload):
         # Roles y Membresías
         if not db.scalar(select(Rol).where(Rol.nombre == "Admin")):
             db.add(Rol(nombre="Admin"))
-        
         if not db.scalar(select(Membresia).where(Membresia.tipo == "Premium")):
             db.add(Membresia(tipo="Premium", max_direcciones=3))
-        
         db.commit()
 
         # Usuario
@@ -59,56 +58,84 @@ def create_super_admin_web(payload: AdminPayload):
     finally:
         db.close()
 
-# ---------- MIGRACIÓN DE EMERGENCIA (LA SOLUCIÓN) ----------
-
-@router.post("/force-migration", summary="Forzar actualización de Base de Datos (Nube)")
+# --- 2. MIGRACIÓN FORZADA (Endpoint existente) ---
+@router.post("/force-migration", summary="Forzar actualización de Base de Datos")
 def force_db_migration(db: Session = Depends(get_db)):
-    """
-    Ejecuta comandos SQL directos para agregar columnas faltantes en producción.
-    Funciona tanto para SQLite (Local) como PostgreSQL (Render).
-    """
     mensajes = []
     try:
-        # 1. Agregar columna 'seccion' a Menus
         try:
             db.execute(text("ALTER TABLE menus_predeterminados ADD COLUMN seccion VARCHAR(50) DEFAULT 'Recomendados'"))
-            mensajes.append("✅ Columna 'seccion' agregada a menus.")
-        except Exception as e:
-            mensajes.append(f"ℹ️ Info Menus Seccion: {str(e).splitlines()[0]}")
-
-        # 2. Agregar columna 'etiqueta' a Menus
+            mensajes.append("✅ Columna 'seccion' agregada.")
+        except Exception: pass
+        
         try:
             db.execute(text("ALTER TABLE menus_predeterminados ADD COLUMN etiqueta VARCHAR(50)"))
-            mensajes.append("✅ Columna 'etiqueta' agregada a menus.")
-        except Exception as e:
-            mensajes.append(f"ℹ️ Info Menus Etiqueta: {str(e).splitlines()[0]}")
+            mensajes.append("✅ Columna 'etiqueta' agregada.")
+        except Exception: pass
 
-        # 3. Agregar columna 'categoria' a Alimentos
         try:
             db.execute(text("ALTER TABLE alimentos ADD COLUMN categoria VARCHAR(50) DEFAULT 'Otros'"))
-            mensajes.append("✅ Columna 'categoria' agregada a alimentos.")
-        except Exception as e:
-            mensajes.append(f"ℹ️ Info Alimentos Categoria: {str(e).splitlines()[0]}")
-
-        # 4. Agregar columna 'fecha_nacimiento' a Hijos
-        try:
-            # Nota: En Postgres DATE es nativo, en SQLite es texto. SQLAlchemy lo maneja, pero el alter raw depende del motor.
-            # Usamos sintaxis genérica compatible.
-            db.execute(text("ALTER TABLE hijos ADD COLUMN fecha_nacimiento DATE"))
-            mensajes.append("✅ Columna 'fecha_nacimiento' agregada a hijos.")
-        except Exception as e:
-            mensajes.append(f"ℹ️ Info Hijos Fecha: {str(e).splitlines()[0]}")
-
-        # 5. Agregar columna 'imagen_url' a Hijos
-        try:
-            db.execute(text("ALTER TABLE hijos ADD COLUMN imagen_url VARCHAR(500)"))
-            mensajes.append("✅ Columna 'imagen_url' agregada a hijos.")
-        except Exception as e:
-            mensajes.append(f"ℹ️ Info Hijos Imagen: {str(e).splitlines()[0]}")
+            mensajes.append("✅ Columna 'categoria' agregada.")
+        except Exception: pass
         
         db.commit()
         return {"ok": True, "resultados": mensajes}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# --- 3. RESET TOTAL (NUEVO: LA SOLUCIÓN DEFINITIVA) ---
+@router.post("/reset-database-dangerous", summary="☢️ BORRAR Y REINICIAR DB (PELIGROSO)")
+def reset_database_dangerous():
+    """
+    ESTE ENDPOINT BORRA TODA LA BASE DE DATOS Y LA RECREA.
+    Úsalo si tienes tablas corruptas o duplicadas.
+    """
+    try:
+        # A. BORRAR TODO
+        # (Drop all tables defined in Base.metadata)
+        Base.metadata.drop_all(bind=engine)
+        
+        # B. CREAR TODO LIMPIO
+        Base.metadata.create_all(bind=engine)
+        
+        # C. SEMILLA INICIAL (SEED)
+        db = SessionLocal()
+        
+        # 1. Crear Roles
+        db.add(Rol(nombre="Usuario"))
+        db.add(Rol(nombre="Admin"))
+        
+        # 2. Crear Membresías
+        db.add(Membresia(tipo="Free", max_direcciones=0))
+        db.add(Membresia(tipo="Estandar", max_direcciones=1))
+        db.add(Membresia(tipo="Premium", max_direcciones=3))
+        
+        db.commit()
+        
+        # 3. Crear Super Admin por defecto
+        admin_role = db.scalar(select(Rol).where(Rol.nombre == "Admin"))
+        premium_mem = db.scalar(select(Membresia).where(Membresia.tipo == "Premium"))
+        
+        admin = Usuario(
+            nombre="Admin Inicial",
+            email="admin@nutribox.com",  # <-- CREDENCIALES DEFAULT
+            hash_password=get_password_hash("admin123"), # <-- PASSWORD
+            rol_id=admin_role.id,
+            membresia_id=premium_mem.id,
+            activo=True
+        )
+        db.add(admin)
+        db.commit()
+        db.close()
+        
+        return {
+            "ok": True, 
+            "mensaje": "Base de datos reiniciada exitosamente.",
+            "credenciales_admin": {
+                "email": "admin@nutribox.com",
+                "password": "admin123"
+            }
+        }
         
     except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error crítico en migración: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Fallo crítico en reset: {str(e)}")
