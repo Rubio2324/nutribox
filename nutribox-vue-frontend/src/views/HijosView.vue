@@ -56,6 +56,9 @@ const openChildModal = async (hijoToEdit = null) => {
     const defaultFecha = hijoToEdit ? (hijoToEdit.fecha_nacimiento || '') : '';
     const defaultImg = hijoToEdit ? (hijoToEdit.imagen_url || '') : '';
 
+        // Obtener fecha de hoy para el límite máximo (YYYY-MM-DD)
+    const today = new Date().toISOString().split("T")[0];
+
     const { value: formValues } = await Swal.fire({
         title: title,
         html: `
@@ -63,7 +66,7 @@ const openChildModal = async (hijoToEdit = null) => {
             <input id="swal-nombre" class="form-control mb-3" placeholder="Nombre" value="${defaultNombre}">
             
             <label class="form-label w-100 text-start fw-bold">Fecha de Nacimiento</label>
-            <input id="swal-fecha" type="date" class="form-control mb-3" value="${defaultFecha}">
+            <input id="swal-fecha" type="date" class="form-control mb-3" value="${defaultFecha}" max="${today}">
             
             <label class="form-label w-100 text-start fw-bold">URL Foto (Opcional)</label>
             <input id="swal-img" class="form-control mb-3" placeholder="https://..." value="${defaultImg}">
@@ -73,14 +76,21 @@ const openChildModal = async (hijoToEdit = null) => {
         confirmButtonText: btnText,
         focusConfirm: false,
         preConfirm: () => {
-            const nombre = document.getElementById('swal-nombre').value;
-            const fecha = document.getElementById('swal-fecha').value;
-            const img = document.getElementById('swal-img').value;
+            const nombre = document.getElementById("swal-nombre").value;
+            const fecha = document.getElementById("swal-fecha").value;
+            const img = document.getElementById("swal-img").value;
             
             if (!nombre || !fecha) {
-                Swal.showValidationMessage("Nombre y Fecha son obligatorios para calcular la edad.");
+                Swal.showValidationMessage("Nombre y Fecha son obligatorios.");
                 return false;
             }
+
+            // Validación fecha futura
+            if (new Date(fecha) > new Date()) {
+                Swal.showValidationMessage("🚫 La fecha no puede ser futura.");
+                return false;
+            }
+
             return { nombre, fecha_nacimiento: fecha, imagen_url: img || null };
         }
     });
@@ -171,3 +181,4 @@ onMounted(() => { fetchHijos(); });
 .card-shadow { box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
 .border-dashed { border-style: dashed !important; }
 </style>
+
