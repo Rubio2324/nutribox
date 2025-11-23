@@ -95,7 +95,7 @@ async function viewDetail(id) {
     const detail = lunchboxes.value.find(lb => lb.id === id);
     if (!detail) return;
 
-    // Detectar si hay alimentos inactivos (borrados)
+    // 1. Alerta de items inactivos
     const hasInactive = detail.items.some(item => item.activo === false);
     let alertaHtml = '';
 
@@ -103,15 +103,33 @@ async function viewDetail(id) {
         alertaHtml = `
             <div class="alert alert-warning p-2 mb-3 small text-start border-warning">
                 <i class="fas fa-exclamation-triangle me-2"></i>
-                <strong>Atención:</strong> Esta lonchera contiene alimentos que ya no están disponibles en el catálogo.
+                <strong>Atención:</strong> Contiene alimentos no disponibles.
             </div>
         `;
     }
 
-    const itemsList = detail.items.map(item => {
-        // Lógica de visualización por item
-        const isAvailable = item.activo !== false; // Si es undefined asumimos true por compatibilidad
+    // 2. Construcción de la Dirección (NUEVO)
+    let direccionHtml = `
+        <div class="p-2 bg-light rounded border text-center">
+            <small class="text-muted fst-italic">Sin dirección de envío (Recoger en sede)</small>
+        </div>`;
         
+    if (detail.direccion) {
+        direccionHtml = `
+            <div class="p-2 bg-white border rounded shadow-sm d-flex align-items-center">
+                <div class="bg-danger-subtle text-danger rounded-circle p-2 me-2" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div>
+                    <small class="d-block text-muted" style="line-height: 1; font-size: 0.7rem;">Dirección de Entrega</small>
+                    <span class="fw-bold text-dark small">${detail.direccion.etiqueta}: ${detail.direccion.direccion}</span>
+                </div>
+            </div>`;
+    }
+
+    // 3. Lista de items
+    const itemsList = detail.items.map(item => {
+        const isAvailable = item.activo !== false;
         const badge = isAvailable 
             ? `<span class="badge bg-light text-dark border">${item.cantidad}x</span>` 
             : `<span class="badge bg-danger text-white">🚫 NO DISPONIBLE</span>`;
@@ -119,37 +137,45 @@ async function viewDetail(id) {
         const textClass = isAvailable ? 'text-dark fw-medium' : 'text-muted text-decoration-line-through';
         const iconClass = isAvailable ? 'text-muted' : 'text-danger opacity-50';
 
-        return `<li class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
-            <span class="${textClass}"><i class="fas fa-utensils ${iconClass} me-2"></i>${item.nombre}</span>
+        return `<li class="list-group-item d-flex justify-content-between align-items-center border-0 px-0 py-1">
+            <span class="${textClass} small"><i class="fas fa-utensils ${iconClass} me-2"></i>${item.nombre}</span>
             ${badge}
          </li>`;
     }).join("");
     
     const modalImage = detail.cover_image || 'https://via.placeholder.com/150?text=Lonchera';
 
+    // 4. Modal
     Swal.fire({
         title: `<span class="text-primary-nb">Lonchera de ${detail.hijo_nombre}</span>`,
         html: `
             ${alertaHtml}
-            <div class="text-center position-relative">
-                <img src="${modalImage}" alt="Lonchera" class="rounded-4 shadow-sm mb-3" style="width: 100%; height: 150px; object-fit: cover;">
+            <div class="text-center position-relative mb-3">
+                <img src="${modalImage}" class="rounded-4 shadow-sm" style="width: 100%; height: 140px; object-fit: cover;">
+                <div class="position-absolute top-0 end-0 m-2">
+                     <span class="badge ${getBadgeClass(detail.estado)} shadow-sm">${detail.estado}</span>
+                </div>
             </div>
-            <div class="text-start px-2">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <small class="text-muted text-capitalize"><i class="far fa-calendar-alt me-1"></i> ${formatDate(detail.fecha)}</small>
-                    <span class="badge ${getBadgeClass(detail.estado)}">${detail.estado}</span>
+
+            <div class="text-start px-1">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <small class="text-muted fw-bold"><i class="far fa-calendar-alt me-1"></i> ${formatDate(detail.fecha)}</small>
+                </div>
+
+                <div class="mb-3">
+                    ${direccionHtml}
                 </div>
                 
-                <h6 class="fw-bold text-dark border-bottom pb-2 mb-2">Alimentos Incluidos</h6>
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-2 small text-uppercase">Alimentos</h6>
                 <ul class="list-group list-group-flush mb-3">${itemsList}</ul>
 
                 <div class="bg-light p-3 rounded-3">
-                    <div class="d-flex justify-content-between mb-1"><span>Calorías:</span> <strong class="text-danger">${detail.total_calorias} kcal</strong></div>
-                    <div class="d-flex justify-content-between border-top pt-2 mt-2"><span class="fs-5 fw-bold">Total:</span> <strong class="fs-5 text-success">${formatCurrency(detail.total_costo)}</strong></div>
+                    <div class="d-flex justify-content-between mb-1 small"><span>Calorías:</span> <strong class="text-danger">${detail.total_calorias} kcal</strong></div>
+                    <div class="d-flex justify-content-between border-top pt-2 mt-1"><span class="fw-bold">Total:</span> <strong class="text-success fs-5">${formatCurrency(detail.total_costo)}</strong></div>
                 </div>
             </div>
         `,
-        width: 500,
+        width: 450,
         confirmButtonColor: "#4CAF50",
         confirmButtonText: "Cerrar",
         customClass: { popup: 'rounded-4' }
@@ -386,6 +412,7 @@ onMounted(() => { loadLunchboxes(); });
 /* Asegura que los estilos del modal sean correctos */
 :deep(.swal2-html-container) .form-label { text-align: left !important; width: 100% !important; margin-bottom: .25rem; }
 </style>
+
 
 
 

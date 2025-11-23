@@ -66,8 +66,12 @@ onMounted(() => {
                 <i class="fas fa-child fa-fw me-2"></i> <span class="menu-text">Mis Hijos</span>
             </router-link>
 
-            <router-link v-if="!isUserAdmin && canSeePremium" to="/crear-lonchera" class="list-group-item list-group-item-action rounded-3 mb-1">
+                        <router-link v-if="!isUserAdmin && canSeePremium" to="/crear-lonchera" class="list-group-item list-group-item-action rounded-3 mb-1">
                 <i class="fas fa-plus-circle fa-fw me-2"></i> <span class="menu-text">Crear Lonchera</span>
+            </router-link>
+
+            <router-link v-if="!isUserAdmin && canSeeEstandar" to="/planeador" class="list-group-item list-group-item-action rounded-3 mb-1">
+                <i class="fas fa-calendar-alt fa-fw me-2"></i> <span class="menu-text">Planeador Semanal</span>
             </router-link>
 
             <router-link v-if="!isUserAdmin && canSeeEstandar" to="/mis-loncheras" class="list-group-item list-group-item-action rounded-3 mb-1">
@@ -219,3 +223,4 @@ onMounted(() => {
     #wrapper.toggled #sidebar-wrapper { margin-left: 0; box-shadow: 0 0 100px rgba(0,0,0,0.5); }
 }
 </style>
+

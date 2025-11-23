@@ -14,6 +14,7 @@ import EstadisticasView from '../views/EstadisticasView.vue'
 import MenusView from '../views/MenusView.vue'
 import AdminView from '../views/AdminView.vue'
 import HomeView from '../views/HomeView.vue'
+import PlaneadorView from '../views/PlaneadorView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -38,6 +39,7 @@ const router = createRouter({
     
     { path: '/admin/foods', name: 'admin-foods', component: AdminView, meta: { requiresAuth: true, requiresAdmin: true } },
 
+    { path: '/planeador', name: 'planeador', component: PlaneadorView, meta: { requiresAuth: true, requiredMembership: 'Estandar' } },
     { path: '/:pathMatch(.*)*', redirect: '/' } 
   ]
 })
@@ -71,3 +73,4 @@ router.beforeEach((to, from, next) => {
 });
 
 export default router
+

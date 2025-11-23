@@ -7,6 +7,11 @@ import authService from '@/services/auth.service';
 import { useRouter, useRoute } from 'vue-router'; 
 import { getCalorieGoal } from '@/utils/nutrition';
 
+// 1. PRIMERO DECLARAMOS EL ROUTER Y ROUTE (IMPORTANTE EL ORDEN)
+const router = useRouter();
+const route = useRoute(); 
+
+// 2. LUEGO LAS VARIABLES REACTIVAS
 const isLoading = ref(true);
 const userData = ref(null);
 const foods = ref([]); 
@@ -16,13 +21,12 @@ const selectedFoods = ref([]);
 const restricciones = ref([]); 
 
 const selectedHijoId = ref(null);
-const selectedDate = ref(new Date().toISOString().split("T")[0]); 
+// Ahora sí podemos usar 'route' aquí porque ya fue declarado arriba
+const selectedDate = ref(route.query.date || new Date().toISOString().split("T")[0]); 
 const selectedDireccionId = ref(null);
 const searchTerm = ref(''); 
 const filterCategory = ref(''); 
 
-const router = useRouter();
-const route = useRoute(); 
 let chartInstance = null; 
 
 const CATEGORIAS = ["Granos", "Verduras", "Frutas", "Lácteos", "Proteínas", "Grasas", "Otros"];
@@ -69,6 +73,7 @@ const loadInitialData = async () => {
         hijos.value = childrenList;
         direcciones.value = addressesList;
 
+        // Lógica para preseleccionar hijo desde URL
         const hijoIdFromUrl = route.query.hijoId;
         if (hijoIdFromUrl && hijos.value.some(h => h.id === parseInt(hijoIdFromUrl))) {
           selectedHijoId.value = parseInt(hijoIdFromUrl);
