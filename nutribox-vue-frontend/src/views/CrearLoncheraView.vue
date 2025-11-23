@@ -226,7 +226,7 @@ const quickBuildLunchbox = async () => {
 };
 
 const createLunchbox = async () => {
-    if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0) { Swal.fire("Incompleto", "Selecciona hijo, fecha y alimentos.", "warning"); return; }
+    if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0 || !selectedDireccionId.value) { Swal.fire("Faltan Datos", "Por favor selecciona: Hijo, Fecha, Alimentos y una Dirección de entrega.", "warning"); return; }
     
     const dangerAlerts = nutritionSummary.value.alertas.filter(a => a.type === 'danger');
     if (dangerAlerts.length > 0) {
@@ -292,9 +292,9 @@ onMounted(() => { loadInitialData(); });
                         <input type="date" class="form-control bg-light border-0" v-model="selectedDate" :min="new Date().toISOString().split('T')[0]">
                     </div>
                     <div class="mb-4">
-                        <label class="form-label small fw-bold text-muted">Dirección (Opcional)</label>
+                        <label class="form-label small fw-bold text-muted">Dirección (Requerido)</label>
                         <select class="form-select bg-light border-0" v-model="selectedDireccionId">
-                            <option :value="null">Sin envío (Predeterminada)</option>
+                            <option :value="null" disabled>-- Selecciona una dirección --</option>
                             <option v-for="d in direcciones" :key="d.id" :value="d.id">{{ d.etiqueta }}</option>
                         </select>
                     </div>
@@ -431,3 +431,5 @@ onMounted(() => { loadInitialData(); });
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #e0e0e0; border-radius: 10px; }
 </style>
+
+
