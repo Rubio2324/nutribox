@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { hasRequiredMembership } from '@/utils/user';
+import { getCalorieGoal } from '@/utils/nutrition';
 
 const props = defineProps({
   hijo: { type: Object, required: true }
@@ -36,8 +37,8 @@ const handleImageError = (e) => {
 
 // --- LÓGICA DE CALORÍAS Y COLOR ---
 const promedioCalorias = computed(() => props.hijo.promedio_calorias || 0);
-const metaCalorias = 500;
-const porcentajeBarra = computed(() => Math.min(100, (promedioCalorias.value / metaCalorias) * 100));
+const metaCalorias = computed(() => getCalorieGoal(props.hijo.fecha_nacimiento));
+const porcentajeBarra = computed(() => Math.min(100, (promedioCalorias.value / metaCalorias.value) * 100));
 
 // Determinamos el estado (bajo, ideal, alto) para usar colores
 const estadoNutricional = computed(() => {
@@ -106,7 +107,7 @@ const goToManageRestrictions = () => router.push('/restricciones?hijoId=' + prop
                 <div :class="['progress-bar', 'rounded-pill', colorClasses.bar]" role="progressbar" :style="{ width: porcentajeBarra + '%' }"></div>
             </div>
             <div class="d-flex justify-content-between small mt-1 text-muted fst-italic" style="font-size: 0.7rem;">
-                <span>0</span><span>Meta: 500 kcal</span>
+                <span>0</span><span>Meta: {{ metaCalorias }} kcal</span>
             </div>
         </div>
 
@@ -239,3 +240,4 @@ const goToManageRestrictions = () => router.push('/restricciones?hijoId=' + prop
 .btn-hero:disabled { background: #e0e0e0; color: #9e9e9e; cursor: not-allowed; transform: none; box-shadow: none;}
 
 </style>
+

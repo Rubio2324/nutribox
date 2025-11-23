@@ -5,6 +5,7 @@ import apiService from '@/services/api.service';
 import { getUserDetail } from '@/utils/user';
 import authService from '@/services/auth.service';
 import { useRouter, useRoute } from 'vue-router'; 
+import { getCalorieGoal } from '@/utils/nutrition';
 
 const isLoading = ref(true);
 const userData = ref(null);
@@ -129,6 +130,12 @@ const updateQuantity = (foodId, change) => {
     }
 };
 
+// META DINÁMICA: Calcula calorías según edad
+const metaCalorias = computed(() => {
+    const hijo = hijos.value.find(h => h.id === selectedHijoId.value);
+    return hijo && hijo.fecha_nacimiento ? getCalorieGoal(hijo.fecha_nacimiento) : 600;
+});
+
 const nutritionSummary = computed(() => {
     let totalCalorias = 0, totalProteinas = 0, totalCarbos = 0, totalCosto = 0;
     const alertas = [];
@@ -159,6 +166,11 @@ const nutritionSummary = computed(() => {
         });
     }
     
+    // ALERTA DE CALORÍAS (Con código unicode seguro para evitar errores)
+    if (totalCalorias > metaCalorias.value) {
+        alertas.push({ type: 'warning', message: `\u26A0 Excede la meta de ${metaCalorias.value} kcal recomendada.` });
+    }
+    
     return { totalCalorias, totalProteinas, totalCarbos, totalCosto, alertas };
 });
 
@@ -179,7 +191,7 @@ const updateChart = () => {
     if (!ctx) return;
 
     const kcal = nutritionSummary.value.totalCalorias;
-    const meta = 600;
+    const meta = metaCalorias.value; // USAR META DINÁMICA
     const restante = Math.max(0, meta - kcal);
 
     const data = {
@@ -210,6 +222,7 @@ const updateChart = () => {
 };
 
 watch(selectedFoods, () => { updateChart(); }, { deep: true });
+watch(metaCalorias, () => { updateChart(); }); // Actualizar gráfico si cambia el niño
 
 const quickBuildLunchbox = async () => {
     if (!selectedHijoId.value) { Swal.fire('Atención', 'Selecciona un hijo primero.', 'warning'); return; }
@@ -226,11 +239,16 @@ const quickBuildLunchbox = async () => {
 };
 
 const createLunchbox = async () => {
-    if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0 || !selectedDireccionId.value) { Swal.fire("Faltan Datos", "Por favor selecciona: Hijo, Fecha, Alimentos y una Dirección de entrega.", "warning"); return; }
+    // VALIDACIÓN DE DIRECCIÓN OBLIGATORIA
+    if (!selectedHijoId.value || !selectedDate.value || selectedFoods.value.length === 0 || !selectedDireccionId.value) { 
+        Swal.fire("Faltan Datos", "Por favor selecciona: Hijo, Fecha, Alimentos y una Dirección de entrega.", "warning"); 
+        return; 
+    }
     
     const dangerAlerts = nutritionSummary.value.alertas.filter(a => a.type === 'danger');
     if (dangerAlerts.length > 0) {
-        const allergensList = dangerAlerts.map(a => `• ${a.message.replace('¡ALERGIA!: ', '')}`).join('<br>');
+        // Usamos guion simple para evitar problemas de encoding con viñetas
+        const allergensList = dangerAlerts.map(a => `- ${a.message.replace('¡ALERGIA!: ', '')}`).join('<br>');
         const result = await Swal.fire({
             title: '¡PELIGRO DE ALERGIA!',
             html: `Esta lonchera contiene alimentos prohibidos para este hijo:<br><br><strong>${allergensList}</strong><br><br>Si decides continuar, es bajo tu <strong>absoluta responsabilidad</strong>. ¿Deseas proceder de todas formas?`,
@@ -431,5 +449,3 @@ onMounted(() => { loadInitialData(); });
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #e0e0e0; border-radius: 10px; }
 </style>
-
-
