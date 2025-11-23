@@ -1,4 +1,5 @@
-﻿from fastapi import FastAPI
+﻿import os
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.db.database import Base, engine
@@ -25,21 +26,29 @@ app = FastAPI(
     openapi_tags=tags_metadata
 )
 
-# --- CONFIGURACIÓN CORS PARA PRODUCCIÓN ---
-# Lista de dominios permitidos para hablar con la API
+# --- CONFIGURACIÓN CORS INTELIGENTE ---
+# 1. Orígenes base (Siempre permitidos para desarrollo y tu prod actual)
 origins = [
-    "http://localhost:5173",             # Desarrollo Local
-    "http://127.0.0.1:5173",             # Desarrollo Local IP
-    "https://nutribox-web.onrender.com", # TU FRONTEND EN PRODUCCIÓN
-    "https://nutribox-api.onrender.com"  # La misma API (por si acaso)
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://nutribox-web.onrender.com"
 ]
+
+# 2. Orígenes Dinámicos desde Variables de Entorno (Para Azure, AWS, etc.)
+# El servidor busca una variable llamada ALLOWED_ORIGINS que tenga las urls separadas por coma
+# Ejemplo en Azure: ALLOWED_ORIGINS="https://mi-nutribox.azurewebsites.net,https://otro-dominio.com"
+env_origins = os.getenv("ALLOWED_ORIGINS")
+if env_origins:
+    new_origins = [origin.strip() for origin in env_origins.split(",")]
+    origins.extend(new_origins)
+    print(f"🚀 CORS actualizados con: {new_origins}")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,       # Usamos la lista específica en lugar de ["*"]
-    allow_credentials=True,      # Permitir cookies/tokens
-    allow_methods=["*"],         # Permitir todos los métodos (GET, POST, PUT, DELETE)
-    allow_headers=["*"],         # Permitir todas las cabeceras
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 @app.get("/", tags=["health"])
