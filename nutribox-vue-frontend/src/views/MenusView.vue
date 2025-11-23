@@ -117,11 +117,13 @@ async function addMenuToProfile(menuDetail) {
 
     if (!swalResult) return;
 
-    // --- INICIO: VALIDACIÓN DE RESTRICCIONES ---
+    // --- INICIO: VALIDACIÓN DE RESTRICCIONES MEJORADA ---
     try {
         Swal.fire({ title: 'Verificando restricciones...', didOpen: () => Swal.showLoading() });
         const restricciones = await apiService.getRestrictions(swalResult.hijoId);
-        const warnings = [];
+        
+        const criticalAlerts = []; // Alergias (Rojo)
+        const warningAlerts = [];  // Prohibidos (Amarillo)
 
         menuDetail.items.forEach(item => {
             const foodName = item.alimento ? item.alimento.nombre : 'Desconocido';
@@ -130,27 +132,54 @@ async function addMenuToProfile(menuDetail) {
             // 1. Verificar Alergias (ID exacto)
             const esAlergico = restricciones.some(r => r.tipo === 'alergia' && r.alimento_id === foodId);
             if (esAlergico) {
-                warnings.push(`\u26A0 <strong>ALERGIA CRÍTICA:</strong> Contiene ${foodName}`);
+                criticalAlerts.push(`<strong>ALERGIA DETECTADA:</strong> Contiene ${foodName}`);
             }
 
             // 2. Verificar Prohibidos (Texto)
             const prohibidos = restricciones.filter(r => r.tipo === 'prohibido' && r.texto);
             prohibidos.forEach(p => {
                 if (foodName.toLowerCase().includes(p.texto.toLowerCase())) {
-                    warnings.push(`\uD83D\uDEAB <strong>Prohibido:</strong> ${foodName} contiene "${p.texto}"`);
+                    warningAlerts.push(`<strong>Prohibido:</strong> ${foodName} contiene "${p.texto}"`);
                 }
             });
         });
 
-        if (warnings.length > 0) {
+        // Si hay alertas de cualquier tipo, detenemos y mostramos el modal
+        if (criticalAlerts.length > 0 || warningAlerts.length > 0) {
+            
+            let htmlContent = '<div class="text-start small">';
+            
+            // Renderizar Alergias (Rojo)
+            if (criticalAlerts.length > 0) {
+                htmlContent += criticalAlerts.map(msg => 
+                    `<div class="alert alert-danger mb-2 p-2 border-danger"><i class="fas fa-skull-crossbones me-2"></i>${msg}</div>`
+                ).join('');
+            }
+
+            // Renderizar Prohibidos (Amarillo)
+            if (warningAlerts.length > 0) {
+                htmlContent += warningAlerts.map(msg => 
+                    `<div class="alert alert-warning mb-2 p-2 text-dark border-warning"><i class="fas fa-ban me-2"></i>${msg}</div>`
+                ).join('');
+            }
+            
+            htmlContent += '<p class="mt-3 mb-0 fw-bold text-center">¿Deseas asignar este menú de todas formas?</p></div>';
+
+            // Lógica de colores y títulos dinámica
+            const isCritical = criticalAlerts.length > 0;
+            const titleText = isCritical ? '¡Peligro de Salud!' : 'Atención: Restricciones';
+            const iconType = isCritical ? 'error' : 'warning';
+            const confirmBtnColor = isCritical ? '#d33' : '#f0ad4e';
+            const confirmBtnText = isCritical ? 'Sí, acepto el riesgo' : 'Sí, continuar';
+
             const confirm = await Swal.fire({
-                title: '¡Riesgo de Salud Detectado!',
-                html: `<div class="text-start alert alert-danger small">${warnings.join('<br>')}</div><p class="small">Este menú contiene alimentos no permitidos para el hijo seleccionado.</p><strong>¿Deseas asignarlo de todas formas?</strong>`,
-                icon: 'warning',
+                title: titleText,
+                html: htmlContent,
+                icon: iconType,
                 showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Sí, acepto el riesgo',
+                confirmButtonColor: confirmBtnColor,
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: confirmBtnText,
                 cancelButtonText: 'Cancelar',
                 focusCancel: true,
                 customClass: { popup: 'rounded-4' }
