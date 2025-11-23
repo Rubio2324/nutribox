@@ -115,7 +115,7 @@ def get_lunchbox_detail_full(db: Session, lunchbox_id: int) -> dict | None:
         "proteinas": i[4], 
         "carbos": i[5], 
         "costo": i[6],
-        "imagen_url": i[7]
+        "imagen_url": i[7], "activo": i[8] if len(i) > 8 else True
     } for i in items]
     
     total_cal = sum(i[3] * i[2] for i in items)
@@ -199,4 +199,5 @@ def get_advanced_statistics(db: Session, hijo_id: int) -> dict:
         "consumo_diario": consumo_diario,
         "macro_porcentajes": macro_porcentajes
     }
+
 

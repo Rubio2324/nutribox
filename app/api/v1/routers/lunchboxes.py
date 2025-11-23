@@ -167,3 +167,4 @@ def remove_item(lunchbox_id: int, alimento_id: int, db: Session = Depends(get_db
 @router.delete("/{lunchbox_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_lunchbox(lunchbox_id: int, db: Session = Depends(get_db)):
     crud.delete(db, lunchbox_id); return
+

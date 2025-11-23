@@ -178,20 +178,54 @@ async function deleteLunchbox(id) {
 }
 
 async function confirmLunchbox(id) {
-    // 1. Validación de items inactivos
+    // 1. Validación de items inactivos con AUTO-FIX
     const lb = lunchboxes.value.find(l => l.id === id);
-    if (lb && lb.items && lb.items.some(i => i.activo === false)) {
-        const names = lb.items.filter(i => i.activo === false).map(i => i.nombre).join(", ");
-        Swal.fire({
-            title: 'Contiene items no disponibles',
-            html: `<div class="alert alert-danger text-start"><i class="fas fa-times-circle me-1"></i> ${names}</div><p class="small">Elimina la lonchera y crea una nueva.</p>`,
-            icon: 'error',
-            confirmButtonColor: '#d33'
-        });
-        return;
+    
+    if (lb && lb.items) {
+        const itemsInactivos = lb.items.filter(i => i.activo === false);
+
+        if (itemsInactivos.length > 0) {
+            const nombres = itemsInactivos.map(i => `<li>${i.nombre}</li>`).join("");
+            
+            const result = await Swal.fire({
+                title: 'Producto No Disponible',
+                html: `
+                    <p class="text-muted small">Esta lonchera contiene alimentos que han sido retirados del catálogo:</p>
+                    <ul class="text-start text-danger fw-bold mb-3">${nombres}</ul>
+                    <p class="fw-medium">¿Deseas quitarlos y confirmar la lonchera?</p>
+                `,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#FF9800', // Naranja para acción correctiva
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Sí, corregir y confirmar',
+                cancelButtonText: 'Cancelar',
+                customClass: { popup: 'rounded-4' }
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    Swal.fire({ title: 'Corrigiendo...', didOpen: () => Swal.showLoading() });
+                    
+                    // 1. Eliminar los items malos uno por uno
+                    for (const item of itemsInactivos) {
+                        await apiService.removeLunchboxItem(id, item.alimento_id);
+                    }
+
+                    // 2. Ahora sí, confirmar la lonchera limpia
+                    await apiService.patch('/lunchboxes/' + id, { estado: "Confirmada" });
+                    
+                    Swal.fire('¡Solucionado!', 'Lonchera corregida y confirmada.', 'success');
+                    loadLunchboxes(); // Recargar tabla
+                } catch (error) {
+                    Swal.fire('Error', 'No se pudo corregir la lonchera automáticamente.', 'error');
+                }
+            }
+            return; // Detenemos el flujo normal aquí
+        }
     }
 
-    // 2. Confirmación
+    // 2. Flujo normal (si todo está bien)
     if ((await Swal.fire({ 
         title: "¿Confirmar?", 
         text: "Quedará lista para entrega.", 
@@ -207,7 +241,8 @@ async function confirmLunchbox(id) {
             Swal.fire('¡Listo!', 'Lonchera confirmada exitosamente.', 'success');
             loadLunchboxes();
         } catch (error) {
-            Swal.fire('Bloqueo de Seguridad', error.message, 'error');
+            // Si el backend rechaza (por si acaso), mostramos el error
+            Swal.fire('Error', error.message || 'No se pudo confirmar.', 'error');
         }
     }
 }
@@ -351,6 +386,7 @@ onMounted(() => { loadLunchboxes(); });
 /* Asegura que los estilos del modal sean correctos */
 :deep(.swal2-html-container) .form-label { text-align: left !important; width: 100% !important; margin-bottom: .25rem; }
 </style>
+
 
 
 

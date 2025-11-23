@@ -25,8 +25,9 @@ const handleResponse = async (response) => {
   return response.json();
 };
 
-// Servicio API
+// Objeto principal del servicio
 const apiService = {
+  // --- MÉTODOS GENÉRICOS (RESTAURADOS) ---
   get: async (endpoint, params = null) => {
     let url = API_BASE_URL + endpoint; 
     if (params) {
@@ -78,6 +79,9 @@ const apiService = {
 
   // --- MÉTODOS DE NEGOCIO ---
   
+  // Auth
+  register: (data) => apiService.post('/auth/register', data),
+
   // Usuarios
   getUsers: () => apiService.get('/users'),
   updateUser: (id, data) => apiService.patch(`/users/${id}`, data),
@@ -90,7 +94,7 @@ const apiService = {
   deleteFoodHard: (id) => apiService.delete(`/foods/${id}/force`),
   createFood: (data) => apiService.post('/foods', data),
   updateFood: (id, data) => apiService.patch(`/foods/${id}`, data),
-  deleteFood: (id) => apiService.delete(`/foods/${id}`), // soft
+  deleteFood: (id) => apiService.delete(`/foods/${id}`),
 
   // Menús
   getMenus: () => apiService.get('/menus-predeterminados'),
@@ -102,15 +106,24 @@ const apiService = {
   removeMenuItem: (menuId, alimentoId) => apiService.delete(`/menus-predeterminados/${menuId}/items/${alimentoId}`),
 
   // Loncheras
+  getLunchboxes: (hijoId = null) => {
+      const query = hijoId ? `?hijo_id=${hijoId}` : '';
+      return apiService.get(`/lunchboxes${query}`);
+  },
   getAdminLunchboxes: (status = null) => {
       const url = status ? `/lunchboxes/admin/all?status=${status}` : `/lunchboxes/admin/all`;
       return apiService.get(url);
   },
+  getLunchboxDetail: (id) => apiService.get(`/lunchboxes/${id}/detail`),
   createLunchbox: (data) => apiService.post('/lunchboxes', data),
   addItemToLunchbox: (lunchboxId, data) => apiService.post(`/lunchboxes/${lunchboxId}/items`, data),
-  deleteLunchbox: (id) => apiService.delete(`/lunchboxes/${id}`),
   
-  // Hijos (Aquí estaban faltando createChild y updateChild)
+  // LA CORRECCIÓN IMPORTANTE PARA TU ALERTA:
+  removeLunchboxItem: (lunchboxId, alimentoId) => apiService.delete(`/lunchboxes/${lunchboxId}/items/${alimentoId}`),
+  
+  deleteLunchbox: (id) => apiService.delete(`/lunchboxes/${id}`),
+
+  // Hijos
   getChildren: (uid) => apiService.get(`/children?usuario_id=${uid}`),
   createChild: (data) => apiService.post('/children', data),
   updateChild: (id, data) => apiService.patch(`/children/${id}`, data),
