@@ -124,11 +124,11 @@ Herramientas: Vite, Git.
 ### ✒️ Autores
 Proyecto desarrollado para la asignatura de Producción de Software - Universidad Católica de Colombia.
 
-Julián Steven Leal - Backend & Database
+Julián Steven Leal - Documentation & Database
 
 Luis David Rubio Ramírez - Frontend & Integration
 
-Jesús Manuel Vilardi González - QA & Documentation
+Jesús Manuel Vilardi González - QA & Backend
 
 ---------------------------------
 
