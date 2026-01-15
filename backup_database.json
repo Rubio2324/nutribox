@@ -1,0 +1,1558 @@
+{
+  "roles": [
+    {
+      "id": 1,
+      "nombre": "Usuario"
+    },
+    {
+      "id": 2,
+      "nombre": "Admin"
+    }
+  ],
+  "membresias": [
+    {
+      "id": 1,
+      "tipo": "Premium",
+      "max_direcciones": 3
+    },
+    {
+      "id": 2,
+      "tipo": "Free",
+      "max_direcciones": 0
+    },
+    {
+      "id": 3,
+      "tipo": "Estandar",
+      "max_direcciones": 1
+    }
+  ],
+  "alimentos": [
+    {
+      "id": 1,
+      "nombre": "Arroz Blanco",
+      "kcal": 130.0,
+      "proteinas": 2.7,
+      "carbos": 28.0,
+      "costo": 2500.0,
+      "imagen_url": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxISERUQExMVFRUVEBYVFhUWFhUVFRgVFhYWGBUWFhYYHiggGBolHRUVITEhJSorLi4uGB8zODMsNygtLisBCgoKDg0OFxAQGi0lHR0tLS0tLS0tLS0tKy0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tKystLTcrK//AABEIAOEA4QMBIgACEQEDEQH/xAAcAAEAAgIDAQAAAAAAAAAAAAAAAQcCBgMEBQj/xABAEAACAQIDBQUFAwsEAwEAAAAAAQIDEQQSIQYxQVFhBQdxgZETIjKhsWLB0RQjQlJygpKi0uHwM7LC8VNjc0T/xAAWAQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAZEQEBAQEBAQAAAAAAAAAAAAAAEQFBcTH/2gAMAwEAAhEDEQA/ALxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHWxuPpUVmqVIwX2pJenM1jtDvGwVPSDlVf2FZerA3AFXYzvSqP/SoRXWcnL6WPIxHeFj5bpwgvswj9WBdAKIq7W46W/E1F4O30OCW0OMe/E1v45AX8CgVtBjF/+mt/HI5qe1eOjuxNTzd/qBfAKVw/eBj476kZL7UI/VHr4PvSqr/VoQl+w3F/O4Fpg0zs/vJwc9J56T+0rx9V+BtGA7To1lelUhP9mSb81vQHbAAAAAAAAAAAAAAAAAAAGNSaim20kldt6JJb22Vltl3iu7oYR9JVeP7vLx3+AG69v7UYbCL87P3uEI6yflw8yt+2+8nE1bxoJUY8982vHh5Gk1JynJyk3KT3t6syjEK5cRiKlR5qk5Tb4ybZNShKLyyi4vlJNP0Zt3ZWxntsFHF0ajdb3pKDSytwk1li+fu73o+hZVfBUsTGnHE0YOpFRm4u0lF8bPjG6enHS6JRSHZ/ZtWu3GlTlNpXair2XM2vYfZOdSsqtel+Zi5JqdlepGyUZQettb6rgbx2ZspToYmpiac3FTTXsoxjGmovLpZfaV1a2+x7lCD+LXWKvFpaPndceHkh0eJDZrCYeFWdLDRqTalJQaU3ubUIZvhT3W6njbL7C06DhWxHv1Er+zsnTi2rWaa95q+/dfwNyowpxzSioq7bk4pK8lo3Jre1a2vI5syaT5+WgGr9r7KYKMK1VYXPNwlJRg5rW2ihFO0deXU1+exFKXZ0aqjKliIUXOeZy95xu3GUH8Oi0tbgWVIwnUS1drLe3pZcW+gFK4HY3F1aXt1Tywy5lmaU5R33hDe9N17XO9tjsR+SU1XpzlOndKeZJSi3onpvTenS63ltV4OVrSssyfiuX0Or212fHEUKmHk2lKNnJb1Zpp69UhR8+uJNKpODzQk4tcU7Ms7tbZHD4Xs6q3D2lfJFupZtqeZL3F+jG715reVxUwk1P2bhJTvbI4vPdq9su/cUbJ2J3i4ujaNX89D7Xx+UvxLH2e2vwuLsoTyz/wDHLR+XMpDGYKpTaVSnODaulOMot+GZHVTcXdNprc1owPpkFTbHd4k4ONHFNyjuVT9JePNf50LVoVozipxalFq6a3NBHIAAAAAAAAAAABrm3vbH5NhJtfFP3I+e9/d5oDR+8jbB1JPCUJWgn78k/ifjy/75Wr+ESdW23vbuzZdktlJ472jjUjT9nlvmi3dyvbd+yyK6Gz/YlXF1VRpJXs5OUm1GMVxbSfFpeZvHdvs5krVqmIpNTouMYZ4vLmvLNON9JfCrSXM9jYbZipgZ1XUlTl7SMEsma6yuV96Wmq9DacXSk9YxjJpp2lJxV/FJ8CURRw1OGaUUk5zc3a9nN2u+m5HYWruibpLXQJiCbcTDM9OojJ3fBcOv4GUeQDKl/nqQnzFSpZkOV/AUJNLeJqM04tXTTTT1TT3pmUEjGKS0AiKSSSWiVkuGm4mdPTRpa3em9X183rqZSMX/AJyAxsktbtNvfbS/DwMFhqbmq2SPtMuXPZZsujtffbQ5riXT0A0vvA2fxGLhRnT1lGTj7K6ypTes82mqtG9+G7rX20+y1XAqn7WdOTqZrKDk7Zct73S095al5RcnG7tGWtk7O3K9mapt92NPE4VOnTVSrGcGnFJSs7qVr65db2/AtFLzibn3ebXyw1RYeq26Unpf9F81/n3Hgdsdi4jDOKr03DMm43cXe1r6xb3XXqeVJAfTUZJq61T3Mk1Duz7ZeIwuSTvKlaP7rvb6PysbeVAAAAAAAAArHvirO9Gnwtf1b/oRZxWPe3C9SHSlGX880/qgK5o0nJqKTbbSSSu227JJcWW73bU3TwtWg4OFeNVylCSyyalFZJWf6Olr/ZZp+xGzFatKGKjKMI0q0XFyTk5Sg1Kyirabtblvxyyk5JLPGOW9tVfXLfludvAlVx4KE7R9pbOoJSy3y5mlma3aXXI7Et/QxjfLbdLjbVX42b4EKTvYnwcVOnZpSea0m02ldXvuslwdvA7TjxMHDi+BNroZgwnd7locnJmEpXsjPKtwwJNWCC3eBxQm2KOV7iFInRaEtFRitb3JTRO5GHtSKiLvruSJlDW9+G7h/n4mUt3QiegGLpJ+N772QkoJuUtN+trLRbuml/MnPy9CK8E4vNHNdfDZO/Sz0A1XbjZlYuEqsM860aajTjniofEnLR6apu+vBFNTifR1SSUW8rdk3Zb30XUrTH7FxeHxOOqp0HlqVKVCOW0FH4VPfq7bo2tfyTBwd0NZrEVIcHTfr7r/AOPzLaKk7qoWxN+cJvyjlX1kW2aQAAAAAAAAK571fdq4ab+GUKsJeF4P7/kWMaN3tYe+GpVP1K9n4TjL71EDr92eEpqM3nq+0hU96OZqlKMl7ksq916J9dPA3vJGLbVld3fV8+pTmx+0ssLPLLWnK11+HJr+3hbuGxtOrCNSDUotb/qnyfQzquWnPS3E5IxW8whHitCZJaDBlzQbtoRKWum8hz10Qom3/YVr9Sc2pFmBK324EKHBaExXEwm3fQDNb7GOZN2YjK+/TkTKmt48B2elyIxszJJkKYErX8CKkbheBGfTryARhZCLMab0ZM0wMk73Nc29wc6mCmo1FBK0muE0npBvetbbuKR71esqcHOckopXbfAqnbbap4iXsqelOL82+b6/QDvd2MU8ZNr4aeFcF4ynBt+eVloldd0GG93EVecqcF+6pSf+6JYppAAAAAAAAA8TbXBe2wNeC3qnnXjTan88tvM9siSvowPnI9vZ/aSthZe67xe+L1TXVf4zqduYB4fEVcO90JtRf2HrB9fdaOg0Gl09i7VUMTFRTyT/AFW975RfHw0fQ96F+J8805uLunZmzdj7bYijaMnniuEtbeHFeTt0MwXFKBEVZc+pqnZe3uGqJRnenL+Jfj8jY8FjqdT4KkJ+Ek35reIjlqS1sckVZ7+BDXEinrfmTomMXfoGuPyEXpvsG0UTKF+IlwRE3YysBOpi9yEZEvmgIeq5CMTr4vGQp6zqRgvtSS9Lmv8Aau3WFpKybqS6e6vV6+iYGzvloeP2ztLh8MnmleS3QT183+j9ejK77Y27xFVOMPzcfs6Pze9/LwNVq1ZSd5NssHvbSbV1sVK18sE9IrRL+/V/I19BK5z4LCyq1IUYfFUnGCfWTtfwW/yKq3+7jBezwFN8akpVH+87Rf8ADGJs5xYWhGnCNOKtGEFGK6RVl8kcoZAAAAAAAAAABW/ev2PrTxkV/wCqp83Tl/uV/wBkrpM+hO0sFCvSnRmrxnFxfnua6p2fkUP2t2dPD1p0J/FCVuklwlHo1ZhcdSxDQCYVBzUsTOO6TVjj08Bl6r6Ae3g9rcXT3VZW5Ntr0d18j1cL3iYmO9Rl4pf8bGnuL5EAWFS7zJfpUY+V197OWHeVHjQ/mf8ASVwBCLIl3lwa/wBD+d/0nDU7zH+jRS8W396K9AI3Ot3i4l/DGEfCP9TZ5WL2wxlTR1ZJck8v+2x4BkovkBy1sXUk7yk3ff8A3OAyydUhp4/ICETltv8AQOXkYgZNm8d1fZGetLFSXu0llh/9JLV+UX/OjTMHhJ1akaUFmnOSjGPV8+S4vomXv2D2XHC0IUI65Y6v9aT1lLzbfyCa9AABAAAAAAAAAAADU9vtmPyul7Wmvz9NafbhvcPHe11vzNsAHzm+TW52d9GnyFuRaW3Wxftr4nDq1XfOC3VOq5T+vjvq2cGm01Zp2ae+63oKgEqQuuXoFQic75iy5+oyeHqBOfw9Bn6L0IyPkMj5MCc/Regz+HoRkfInI+QD2j5mLb5mWTw9SMq5+gEAm65eozeQDLz/ALkX5f3CiWTsJsXlccViY2a1p05b1ynNcHyj68kR3e7rZZ0I/lVaNqs4+7F76cHz+0/ktOZu4AQAAAAAAAAAAAAAAAANX2r2NpYu9SFqdb9e3uz6VFx/a3rruNoAFA9sdj1sLPJWg4PhLfCXWMuP16HQsfQfaWCjWpTpTipKUWveSaTto7Pij51nOUJOnNWlGTjJcVKLs0/NBcc5BjCsuDOTN4egViSTfovmLrl82BBBldcvmxm6IDElJk5v8scc6q4v7wOTLzf3nb7M7Oq4iap0abnLjyS5ye6K6s8qeIe5L8fJH0Fsz2asPhaNLKoyVKHtLJK9TKs7dt7vfUJrw9k9h6eGarVmqtZar9SD+ynvf2n5JG4ABAAAAAAAAAAAAAAAAAAAAAAK37x9iJVZPGYaN5tfnaS3yt+nDnK29cbaa77IAHzDJWbT0admno01vTXAmMmtzL82i2NwmMvKpDLUt/q0/dn+9wl5plf9q91uKg26FSFaPJ/m5+jvF+qI1WjKvLmT+UPoeljNl8dS+PC1vGMHNesLo82phqkfihOPjGS+qAflD6EOvLmKeHnLSMJPwi39EejhNmsbV+DC1n1cJQX8UrIDy3Nve2Qbz2X3X4ypZ1pU6MeOvtJ/wx93+Y37Z3YbCYRqai6lVbqlSzaf2Y7o+Nr9QVqXd3sNPPHGYmLiotSpUpL3nLhOa4Jb0t99fG1ACsgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/9k=",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 2,
+      "nombre": "Arroz Integral",
+      "kcal": 112.0,
+      "proteinas": 2.6,
+      "carbos": 23.0,
+      "costo": 3200.0,
+      "imagen_url": "https://cdn.v2.tiendanegocio.com/gallery/28960/img_28960_1936a10004a.png",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 3,
+      "nombre": "Avena en Hojuelas",
+      "kcal": 389.0,
+      "proteinas": 16.9,
+      "carbos": 66.0,
+      "costo": 3200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQU1ErIuDONbgJsBCtsmCb-CfdIy4sgptxwyw&s",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 4,
+      "nombre": "Quinua",
+      "kcal": 120.0,
+      "proteinas": 4.4,
+      "carbos": 21.0,
+      "costo": 8000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcStd-FIa-ToToFJr0uht7Fm5uROBu5fiSeHHg&s",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 5,
+      "nombre": "Amaranto",
+      "kcal": 102.0,
+      "proteinas": 4.0,
+      "carbos": 19.0,
+      "costo": 6500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRLewpmZTLiioPDtZpMnk6vnmTPbwwlTpaXbA&s",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 6,
+      "nombre": "Pan Integral",
+      "kcal": 265.0,
+      "proteinas": 13.0,
+      "carbos": 49.0,
+      "costo": 4500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQxN0ZweovjiVMoosa-uT7OqNMifRJB2TqqxA&s",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 7,
+      "nombre": "Pan Blanco",
+      "kcal": 265.0,
+      "proteinas": 9.0,
+      "carbos": 49.0,
+      "costo": 3000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRgiwCrKep5bqDtlI-q0ZGsyB7mnJzpLkJ-rg&s",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 8,
+      "nombre": "Pan de Centeno ",
+      "kcal": 258.0,
+      "proteinas": 9.0,
+      "carbos": 48.0,
+      "costo": 5200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcFRFwhCCp80xYNEFbNSjOaHb4kKNIre2ZIQ&s",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 9,
+      "nombre": "Tortilla de Maíz",
+      "kcal": 62.0,
+      "proteinas": 1.5,
+      "carbos": 13.0,
+      "costo": 6700.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ3T8t584fttJMb8QHpcrfJJkkwvfFq7woGGQ&s",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 10,
+      "nombre": "Tortilla de Trigo",
+      "kcal": 104.0,
+      "proteinas": 3.0,
+      "carbos": 20.0,
+      "costo": 10300.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTHB_qlxBVEmP1Pp_5LvnBK7qwqQIoN9uW_3w&s",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 11,
+      "nombre": "Pasta de Trigo Integral",
+      "kcal": 124.0,
+      "proteinas": 5.0,
+      "carbos": 25.0,
+      "costo": 5200.0,
+      "imagen_url": "https://st1.uvnimg.com/16/d8/5de8fe3649158bc8761363290157/istock-607654038.jpg",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 12,
+      "nombre": "Pasta de Trigo Blanco ",
+      "kcal": 131.0,
+      "proteinas": 5.0,
+      "carbos": 25.0,
+      "costo": 2500.0,
+      "imagen_url": "https://thumbs.dreamstime.com/z/aclare-las-pastas-cocinadas-de-los-espaguetis-en-el-cuenco-blanco-fondo-103160648.jpg",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 13,
+      "nombre": "Macarrones",
+      "kcal": 131.0,
+      "proteinas": 5.0,
+      "carbos": 25.0,
+      "costo": 3600.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSF8W55juH9NsO2bJ4K-kypRZ1hI0BSyKg2lj508PZ5GG4-zfvY_X26OtbqLA7sZXkX2w8&usqp=CAU",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 14,
+      "nombre": "Fusilli ",
+      "kcal": 131.0,
+      "proteinas": 5.0,
+      "carbos": 25.0,
+      "costo": 3700.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQl5dCy6LvcB0mbuokjnIijhpfuo674k4kpOpZgK2S4KYGHiI8GoiI5XIApaZzF6nUZcZY&usqp=CAU",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 15,
+      "nombre": "Cebada Perlada ",
+      "kcal": 123.0,
+      "proteinas": 2.3,
+      "carbos": 28.0,
+      "costo": 2800.0,
+      "imagen_url": "https://st2.depositphotos.com/1077338/47541/i/450/depositphotos_475419762-stock-photo-top-view-whole-common-wheat.jpg",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 16,
+      "nombre": "Cereal de Maíz",
+      "kcal": 378.0,
+      "proteinas": 7.0,
+      "carbos": 85.0,
+      "costo": 5500.0,
+      "imagen_url": "https://http2.mlstatic.com/D_NQ_NP_831845-MLM46494041603_062021-O.webp",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 17,
+      "nombre": "Granola",
+      "kcal": 471.0,
+      "proteinas": 10.0,
+      "carbos": 66.0,
+      "costo": 3900.0,
+      "imagen_url": "https://toning.com.co/backend/admin/backend/web/archivosDelCliente/items/images/20240712141357-granolas-y-cereales-granolas-granola-precio-especial-x-500-gr-86202407121413577963.jpg",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 18,
+      "nombre": "Hojuelas de Maíz ",
+      "kcal": 379.0,
+      "proteinas": 7.0,
+      "carbos": 87.0,
+      "costo": 4800.0,
+      "imagen_url": "https://hojuelasdemaiz.com/wp-content/uploads/2021/05/Hojuelas-de-Mai%CC%81z-Azu%CC%81caradas-1.png",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 19,
+      "nombre": "Muesli",
+      "kcal": 360.0,
+      "proteinas": 11.0,
+      "carbos": 66.0,
+      "costo": 8500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSsOFZs20racLBfwkXiatoVLhuYpu5SBK0gNVD4uBQkwLChEd70Ew_bY7amSP86aWN1igo&usqp=CAU",
+      "activo": 1,
+      "categoria": "Granos"
+    },
+    {
+      "id": 20,
+      "nombre": "Espinaca ",
+      "kcal": 23.0,
+      "proteinas": 2.9,
+      "carbos": 3.6,
+      "costo": 5300.0,
+      "imagen_url": "https://carulla.vtexassets.com/arquivos/ids/17386724/Espinaca-unidad-kosher-TAEQ-300-gr-3276498_a.jpg?v=638609291323830000",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 21,
+      "nombre": "Lechuga Crespa",
+      "kcal": 15.0,
+      "proteinas": 1.4,
+      "carbos": 1.9,
+      "costo": 4000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQVWaZtgBYpFthfXJRTnR11mixRjZnqkjYm9g&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 22,
+      "nombre": "Lechuga Americana",
+      "kcal": 14.0,
+      "proteinas": 0.9,
+      "carbos": 3.0,
+      "costo": 4500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_UunPLnHk0QPncrg5GmGgyPQb8XeN_gFNsg&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 23,
+      "nombre": "Brócoli ",
+      "kcal": 34.0,
+      "proteinas": 2.8,
+      "carbos": 7.0,
+      "costo": 3200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSbVBvdSscKpwIkKD5fp4SyhzdoAxzQoaFvHg&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 24,
+      "nombre": "Papa Criolla",
+      "kcal": 77.0,
+      "proteinas": 2.0,
+      "carbos": 17.0,
+      "costo": 3500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSSkgEB7W_izf0WTIWZaI6A_3pHbCUrhjMxfQ&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 25,
+      "nombre": "Zanahoria",
+      "kcal": 41.0,
+      "proteinas": 0.9,
+      "carbos": 10.0,
+      "costo": 1500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ9PeDvJ843Xi-loP-kTRQQjmVgnK_HUtMhdg&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 26,
+      "nombre": "Yuca ",
+      "kcal": 160.0,
+      "proteinas": 1.4,
+      "carbos": 38.0,
+      "costo": 2500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQdtN_-mnJo1FU4MNCwcoF4B0rWD3z5ekIJPQ&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 27,
+      "nombre": "Ñame ",
+      "kcal": 118.0,
+      "proteinas": 1.5,
+      "carbos": 28.0,
+      "costo": 3200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNW0BmBP-eBxq19H2RPH-NJkkJJTs6A-WEWw&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 28,
+      "nombre": "Papa Pastusa",
+      "kcal": 86.0,
+      "proteinas": 2.0,
+      "carbos": 20.0,
+      "costo": 2800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRH72s0NWRRyYYjib7ERpXx4GAuy3yY0UqrvA&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 29,
+      "nombre": "Remolacha",
+      "kcal": 431.0,
+      "proteinas": 1.6,
+      "carbos": 10.0,
+      "costo": 2200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcROgY7WC8wJWvX0rZvykBCC0j4N26HvLxHIPw&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 30,
+      "nombre": "Rábano ",
+      "kcal": 16.0,
+      "proteinas": 7.0,
+      "carbos": 3.4,
+      "costo": 1800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjRvIiFaqFezoHW9Ye8d9W0mxo4tfXkTT7Sw&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 31,
+      "nombre": "Tomate",
+      "kcal": 18.0,
+      "proteinas": 0.9,
+      "carbos": 3.9,
+      "costo": 2800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTMDXF2AvWjt0dWEXTykQlrQtbJB4sSFhZ5EA&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 32,
+      "nombre": "Espárragos ",
+      "kcal": 20.0,
+      "proteinas": 2.2,
+      "carbos": 3.9,
+      "costo": 5500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSTf03G4YeLyH4eSNywXkPtJi05Ce0cE8zXkw&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 33,
+      "nombre": "Pepino Cohete",
+      "kcal": 15.0,
+      "proteinas": 0.7,
+      "carbos": 3.6,
+      "costo": 1800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTvr-uQAfnaJgAQzfMKivxz1d2RvRZwBotlTQ&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 34,
+      "nombre": "Apio",
+      "kcal": 16.0,
+      "proteinas": 0.7,
+      "carbos": 3.0,
+      "costo": 2500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSLdsKzSeI3dXaBiewe4DKnXvi5KTi_VnZ8iA&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 35,
+      "nombre": "Pimentón Verde",
+      "kcal": 20.0,
+      "proteinas": 0.9,
+      "carbos": 4.6,
+      "costo": 3200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRvNUNarIECRqblt8BZNQKYypfHp-iMzSsxxw&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 36,
+      "nombre": "Pimentón Rojo",
+      "kcal": 31.0,
+      "proteinas": 1.0,
+      "carbos": 6.0,
+      "costo": 3500.0,
+      "imagen_url": "https://megatiendas.vtexassets.com/arquivos/ids/164136-800-450?v=638284927727730000&width=800&height=450&aspect=true",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 37,
+      "nombre": "Cebolla Cabezona blanca",
+      "kcal": 40.0,
+      "proteinas": 1.1,
+      "carbos": 9.3,
+      "costo": 2200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_2Rk4vOqZSjQ4dGZ0URSSRxHogeM6KHmCZA&s",
+      "activo": 1,
+      "categoria": "Verduras"
+    },
+    {
+      "id": 38,
+      "nombre": "Lulo ",
+      "kcal": 28.0,
+      "proteinas": 0.6,
+      "carbos": 6.0,
+      "costo": 3800.0,
+      "imagen_url": "data:image/jpeg;base64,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",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 39,
+      "nombre": "Banano",
+      "kcal": 89.0,
+      "proteinas": 1.1,
+      "carbos": 23.0,
+      "costo": 800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRsnb1otNciSVf-Q-1nvo5Bfw-tXZAxR4rsnA&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 40,
+      "nombre": "Piña",
+      "kcal": 50.0,
+      "proteinas": 0.5,
+      "carbos": 13.0,
+      "costo": 3200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfGIepUER4azX44LNPHJNHkvaei642hBVR4A&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 41,
+      "nombre": "Papaya",
+      "kcal": 43.0,
+      "proteinas": 0.5,
+      "carbos": 11.0,
+      "costo": 2800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTyx2kwuDMELlikaW_SJmqYjx7svLUUeYcr8Q&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 42,
+      "nombre": "Maracuyá ",
+      "kcal": 97.0,
+      "proteinas": 2.2,
+      "carbos": 23.0,
+      "costo": 4500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSwEEy6---EBwLJh1g4iAlnqLCVxOZXP_SCGA&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 43,
+      "nombre": "Guayaba",
+      "kcal": 68.0,
+      "proteinas": 2.6,
+      "carbos": 14.0,
+      "costo": 2200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNL4NzdGAAAbEMn_Jmx0SZ9s2caufCZD32kQ&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 44,
+      "nombre": "Lima Ácida ",
+      "kcal": 30.0,
+      "proteinas": 0.7,
+      "carbos": 11.0,
+      "costo": 400.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4Q96wklmOQMKxbLGscYO2Hm3ySIX37v-f1Q&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 45,
+      "nombre": "Toronja",
+      "kcal": 42.0,
+      "proteinas": 0.8,
+      "carbos": 11.0,
+      "costo": 1800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR9OsqQteXQpnMKRdGUwP1Nq0H4lR06mSQ0Mw&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 46,
+      "nombre": "Limón Tahití",
+      "kcal": 29.0,
+      "proteinas": 1.1,
+      "carbos": 9.0,
+      "costo": 500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTu-XmDEhbyUHIa8fjXCCtHibhuf6pg0u_cCQ&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 47,
+      "nombre": "Mandarina ",
+      "kcal": 53.0,
+      "proteinas": 0.8,
+      "carbos": 13.0,
+      "costo": 900.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgdp6k3FRBdGXIh_m9utni3t9-ZcfI50gokw&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 48,
+      "nombre": "Naranja Valencia ",
+      "kcal": 47.0,
+      "proteinas": 0.9,
+      "carbos": 12.0,
+      "costo": 600.0,
+      "imagen_url": "https://fruverhome.co/wp-content/uploads/2020/08/naranjavalencia.jpg.webp",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 49,
+      "nombre": "Uva Verde",
+      "kcal": 69.0,
+      "proteinas": 0.7,
+      "carbos": 18.0,
+      "costo": 4200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrwluJ2rbZFyouMLYMAPhIBVwJ26d4iHjsVQ&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 50,
+      "nombre": "Ciruela",
+      "kcal": 46.0,
+      "proteinas": 0.7,
+      "carbos": 11.0,
+      "costo": 3500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZbHXTALDL_uqMow0rWAg5rpOhW79JPENLVA&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 51,
+      "nombre": "Durazno",
+      "kcal": 39.0,
+      "proteinas": 0.9,
+      "carbos": 10.0,
+      "costo": 2200.0,
+      "imagen_url": "https://olimpica.vtexassets.com/arquivos/ids/765604-800-450?v=637806492862500000&width=800&height=450&aspect=true",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 52,
+      "nombre": "Pera",
+      "kcal": 57.0,
+      "proteinas": 0.8,
+      "carbos": 15.0,
+      "costo": 1800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRguxl-UsyxTA5RoygS5nszPIDRrPGKZamnXw&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 53,
+      "nombre": "Manzana Verde",
+      "kcal": 58.0,
+      "proteinas": 0.4,
+      "carbos": 14.0,
+      "costo": 1500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRLK4BnXuu2ox0aioXjHtbLtUqaQQ_efj8IMA&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 54,
+      "nombre": "Manzana Roja",
+      "kcal": 53.0,
+      "proteinas": 0.3,
+      "carbos": 14.0,
+      "costo": 1200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSK5oB2qbihHNgCAPGf1NcJj3JdGBGLKVOaxg&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 55,
+      "nombre": "Sandía",
+      "kcal": 30.0,
+      "proteinas": 0.6,
+      "carbos": 8.0,
+      "costo": 5000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR4r5ip_XhcV9q8Wr0ih-ycEpUPdiZguLUKlA&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 56,
+      "nombre": "Melón",
+      "kcal": 34.0,
+      "proteinas": 0.8,
+      "carbos": 8.0,
+      "costo": 2200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRU8gjzxbtLh9FV79XKfuSjV9Eie6B67tKgnQ&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 57,
+      "nombre": "Frambuesa",
+      "kcal": 52.0,
+      "proteinas": 1.2,
+      "carbos": 12.0,
+      "costo": 9200.0,
+      "imagen_url": "https://exitocol.vtexassets.com/arquivos/ids/28968214/Frambuesa-125g-863459_b.jpg?v=638866485393230000",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 58,
+      "nombre": "Arándanos ",
+      "kcal": 57.0,
+      "proteinas": 0.7,
+      "carbos": 14.0,
+      "costo": 8500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTys0E85INFzayE60cTumJTEqI0jQ9ZnayQk4Xv8JJnmnftxc1JXhEuvDLwYQHE1sjqH2Q&usqp=CAU",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 59,
+      "nombre": "Mora ",
+      "kcal": 43.0,
+      "proteinas": 1.4,
+      "carbos": 10.0,
+      "costo": 2900.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRT4HM2b0-5QXtvJsG8xA-0SXDY_InULM1ZJw&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 60,
+      "nombre": "Fresa ",
+      "kcal": 32.0,
+      "proteinas": 0.7,
+      "carbos": 8.0,
+      "costo": 3800.0,
+      "imagen_url": "https://exitocol.vtexassets.com/arquivos/ids/31872740/Fresa-Extra-X-500gr-1720_a.jpg?v=638994124378800000",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 61,
+      "nombre": "Uva Roja ",
+      "kcal": 69.0,
+      "proteinas": 0.7,
+      "carbos": 18.0,
+      "costo": 4500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRC0aEbQ9ONxwDBYpBxRJFs9oIauGg1GnWXQw&s",
+      "activo": 1,
+      "categoria": "Frutas"
+    },
+    {
+      "id": 62,
+      "nombre": "Leche de Almendras",
+      "kcal": 40.0,
+      "proteinas": 1.0,
+      "carbos": 2.0,
+      "costo": 16200.0,
+      "imagen_url": "https://santarosadroguerias.vtexassets.com/arquivos/ids/160622/200038048.jpg?v=638096803797270000",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 63,
+      "nombre": "Leche de Soya AdeS",
+      "kcal": 110.0,
+      "proteinas": 8.0,
+      "carbos": 9.0,
+      "costo": 12650.0,
+      "imagen_url": "https://mercasur.com.co/rails/active_storage/representations/proxy/eyJfcmFpbHMiOnsiZGF0YSI6ODAyNTksInB1ciI6ImJsb2JfaWQifX0=--98999ecc781e5e144a328eae6d6b2c0b1fe2c963/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJqcGciLCJyZXNpemVfdG9fZml0IjpbNjAwLDYwMF19LCJwdXIiOiJ2YXJpYXRpb24ifX0=--121ebfcd4293f99df590ac1a60ec2d53d6f75b42/7501005102728?locale=es",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 64,
+      "nombre": "Leche Descremada",
+      "kcal": 90.0,
+      "proteinas": 9.0,
+      "carbos": 12.0,
+      "costo": 6000.0,
+      "imagen_url": "https://mercasur.com.co/rails/active_storage/representations/proxy/eyJfcmFpbHMiOnsiZGF0YSI6NTQ3NTI2LCJwdXIiOiJibG9iX2lkIn19--5ba0cd029f411835117d183c824b29849edafb94/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJqcGciLCJyZXNpemVfdG9fZml0IjpbODAwLDgwMF19LCJwdXIiOiJ2YXJpYXRpb24ifX0=--1420d7fd3d20057726f0ef3c0043db24ca0403be/45.jpg?locale=es",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 65,
+      "nombre": "Leche Semidescremada ",
+      "kcal": 120.0,
+      "proteinas": 8.0,
+      "carbos": 12.0,
+      "costo": 6000.0,
+      "imagen_url": "https://exitocol.vtexassets.com/arquivos/ids/30779227/Leche-Semidescremada-En-Bolsa-X-1-Litro-111898_a.jpg?v=638931930154900000",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 66,
+      "nombre": "Leche Deslactosada Alpina",
+      "kcal": 140.0,
+      "proteinas": 8.0,
+      "carbos": 11.0,
+      "costo": 10000.0,
+      "imagen_url": "https://mistiendas.com.co/1134-large_default/leche-deslactosada-caja-litro.jpg",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 67,
+      "nombre": "Leche Entera Alpina",
+      "kcal": 150.0,
+      "proteinas": 8.0,
+      "carbos": 12.0,
+      "costo": 7200.0,
+      "imagen_url": "https://mercasur.com.co/rails/active_storage/blobs/proxy/eyJfcmFpbHMiOnsiZGF0YSI6NTQ3MzE2LCJwdXIiOiJibG9iX2lkIn19--2f0e3d223bb43f5783b7b6021c6ca1b17c4826fe/7702001041404-leche-entera-bolsa-1100ml.jpg?locale=es",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 68,
+      "nombre": "Queso Doble Crema",
+      "kcal": 350.0,
+      "proteinas": 20.0,
+      "carbos": 2.0,
+      "costo": 5000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQl-1Yd2DkQlmApo0BlTkoxo1ATKq7zcM92EQ&s",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 69,
+      "nombre": "Queso Costeño ",
+      "kcal": 320.0,
+      "proteinas": 26.0,
+      "carbos": 3.0,
+      "costo": 6900.0,
+      "imagen_url": "https://mistiendas.com.co/15289-large_default/queso-costeno-precio-por-lb-pr-mt.jpg",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 70,
+      "nombre": "Queso Campesino",
+      "kcal": 310.0,
+      "proteinas": 25.0,
+      "carbos": 2.0,
+      "costo": 11950.0,
+      "imagen_url": "https://carnesoasis.com/wp-content/uploads/2020/09/Queso-fresco.jpg",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 71,
+      "nombre": "Queso Parmesano ",
+      "kcal": 431.0,
+      "proteinas": 38.0,
+      "carbos": 4.0,
+      "costo": 19200.0,
+      "imagen_url": "https://mistiendas.com.co/18390-large_default/queso-parmesano-alpina-x250gr.jpg",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 72,
+      "nombre": "Queso Mozzarella",
+      "kcal": 280.0,
+      "proteinas": 28.0,
+      "carbos": 2.0,
+      "costo": 11800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTj1KFjxT3mLxaAo8Tbfk37tvzsel5FSFlKng&s",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 73,
+      "nombre": "Queso Alpina Alpiblanco ",
+      "kcal": 85.0,
+      "proteinas": 5.8,
+      "carbos": 1.2,
+      "costo": 30000.0,
+      "imagen_url": "https://exitocol.vtexassets.com/arquivos/ids/30892467/Queso-Sopo-Cubos-250-gr-1198773_a.jpg?v=638937207869070000",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 74,
+      "nombre": "Kumis Alpina ",
+      "kcal": 110.0,
+      "proteinas": 5.0,
+      "carbos": 15.0,
+      "costo": 3700.0,
+      "imagen_url": "https://ecommerce.surtifamiliar.com/backend/admin/backend/web/archivosDelCliente/items/images/20240702114402-Refrigerados-Bebidas-Lacteas-Kumis-Alpina-X200g-672202407021144024551.webp",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 75,
+      "nombre": "Yogurt Natural",
+      "kcal": 150.0,
+      "proteinas": 8.0,
+      "carbos": 11.0,
+      "costo": 32200.0,
+      "imagen_url": "https://vaquitaexpress.com.co/media/catalog/product/cache/e89ece728e3939ca368b457071d3c0be/7/7/7702001163892_25.jpg",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 76,
+      "nombre": "Yogurt Griego Alpina",
+      "kcal": 130.0,
+      "proteinas": 10.0,
+      "carbos": 9.0,
+      "costo": 25800.0,
+      "imagen_url": "https://megatiendas.vtexassets.com/arquivos/ids/168873/7702001170135.jpg?v=638513807011330000",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 77,
+      "nombre": "Yogurt Alpina Bon Yurt ",
+      "kcal": 120.0,
+      "proteinas": 3.5,
+      "carbos": 22.0,
+      "costo": 4200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQh53soFte5vC7baK2G_ile8LpH4t-S8Murhg&s",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 78,
+      "nombre": "Queso Ricotta ",
+      "kcal": 174.0,
+      "proteinas": 11.0,
+      "carbos": 3.0,
+      "costo": 7200.0,
+      "imagen_url": "https://eurosuper.vteximg.com.br/arquivos/ids/157736-292-292/7702222000556.jpg?v=638236730298500000?1763424000011",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 79,
+      "nombre": "Crema de Leche",
+      "kcal": 345.0,
+      "proteinas": 2.0,
+      "carbos": 3.0,
+      "costo": 6400.0,
+      "imagen_url": "https://mistiendas.com.co/925-large_default/crema-de-leche-nestle-x295-gr.jpg",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 80,
+      "nombre": "Mantequilla",
+      "kcal": 717.0,
+      "proteinas": 0.9,
+      "carbos": 0.1,
+      "costo": 14100.0,
+      "imagen_url": "https://berpaadmin.com.co/backend/admin/backend/web/archivosDelCliente/items/images/4903-LACTEOS-Y-REFRIGERADOS-MANTEQUILLAS-Y-ESPARCIBLES-COLANTA-MANTE-X250-490320230719093002.jpg",
+      "activo": 1,
+      "categoria": "Lácteos"
+    },
+    {
+      "id": 81,
+      "nombre": "Pechuga de Pollo ",
+      "kcal": 165.0,
+      "proteinas": 31.0,
+      "carbos": 0.0,
+      "costo": 10000.0,
+      "imagen_url": "https://www.recetassalvador.com/base/stock/Recipe/pechugas-de-pollo-a-la-plancha/pechugas-de-pollo-a-la-plancha_web.jpg.webp",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 82,
+      "nombre": "Hígado de Res",
+      "kcal": 135.0,
+      "proteinas": 20.0,
+      "carbos": 3.0,
+      "costo": 8500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQwcOoMKXWamI7-CsGNON4Jy6KWTD5-MQz7zQ&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 83,
+      "nombre": "Costillas de Res",
+      "kcal": 231.0,
+      "proteinas": 21.0,
+      "carbos": 0.0,
+      "costo": 14000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT0vyHOnGewYJVVUkMKWyP2q3WxR5WsME-qew&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 84,
+      "nombre": "Punta de Anca",
+      "kcal": 180.0,
+      "proteinas": 25.0,
+      "carbos": 0.0,
+      "costo": 16500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWddeZeN1fWWlSx8bJd1PcW3vQKGYRaKrF8A&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 85,
+      "nombre": "Lomo de Res",
+      "kcal": 205.0,
+      "proteinas": 26.0,
+      "carbos": 0.0,
+      "costo": 18000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT8Yby_P9G63D15o9jsk9QiIMJrek5w5HG8Hg&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 86,
+      "nombre": "Carne Molida Res",
+      "kcal": 250.0,
+      "proteinas": 26.0,
+      "carbos": 0.0,
+      "costo": 15000.0,
+      "imagen_url": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjdkQiwtmQJrNxmWUDDnZbkumfGhjgMUGUSHRsj0TI8i7oD4wE-lVjBKT7csfeFowPNChYZy6VVsIB7Nl5g1WH-P0HO_LUsoXi3rT5j_ZGrZ280QEBx4y5ep3ehOJZAnadmKKLYvko8E4D8/s1600/receta+de+Carne+molida+%281%29.JPG",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 87,
+      "nombre": "Trucha ",
+      "kcal": 148.0,
+      "proteinas": 21.0,
+      "carbos": 0.0,
+      "costo": 12000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRi3DKmAaaDsAEzTjt3DZIkxK6a4EYKz7mNDQ&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 88,
+      "nombre": "Atún en Lata",
+      "kcal": 148.0,
+      "proteinas": 40.0,
+      "carbos": 0.0,
+      "costo": 7500.0,
+      "imagen_url": "https://phantom.estaticos-marca.com/ef9aaf34a427f44a81dea992c7f9364f/resize/828/f/jpg/assets/multimedia/imagenes/2023/05/29/16853720925165.jpg",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 89,
+      "nombre": "Pechuga de Pavo",
+      "kcal": 135.0,
+      "proteinas": 29.0,
+      "carbos": 0.0,
+      "costo": 16000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGkm_BuG_gKga4hkbncd1HK-KCqlGhvz8dzQ&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 90,
+      "nombre": "Pavo Molido",
+      "kcal": 149.0,
+      "proteinas": 23.0,
+      "carbos": 0.0,
+      "costo": 14500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtSA_0YnEXgiAT8ciPC-PVz_ofuFK3eiSg6A&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 91,
+      "nombre": "Ala de Pollo ",
+      "kcal": 203.0,
+      "proteinas": 30.0,
+      "carbos": 0.0,
+      "costo": 8000.0,
+      "imagen_url": "https://img.freepik.com/fotos-premium/deliciosas-alitas-pollo-asadas-sobre-fondo-blanco_1112-6653.jpg",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 92,
+      "nombre": "Pierna de Pollo",
+      "kcal": 172.0,
+      "proteinas": 28.0,
+      "carbos": 0.0,
+      "costo": 9500.0,
+      "imagen_url": "https://previews.123rf.com/images/simoneandress/simoneandress1701/simoneandress170100004/71956249-grilled-chicken-leg-on-plate-isolated-over-white.jpg",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 93,
+      "nombre": "Frijoles",
+      "kcal": 132.0,
+      "proteinas": 9.0,
+      "carbos": 24.0,
+      "costo": 6000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQBhPSGY4DHjX2lrOxAfJtBrjCY3P7bvNsi0g&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 94,
+      "nombre": "Garbanzos",
+      "kcal": 139.0,
+      "proteinas": 7.0,
+      "carbos": 22.0,
+      "costo": 3800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTcTQQStmf45CqXdw5NFsL4RLb1vjO5IrEcYg&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 95,
+      "nombre": "Lentejas",
+      "kcal": 116.0,
+      "proteinas": 9.0,
+      "carbos": 20.0,
+      "costo": 3200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRTnzSxZSPbBDHSPzpLJohjTLa7PDKBI9Trtg&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 96,
+      "nombre": "Huevos",
+      "kcal": 155.0,
+      "proteinas": 13.0,
+      "carbos": 1.0,
+      "costo": 600.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSuvC8DmPVsCsXoCMm7Cfh8QOamTsQG6YzSCg&s",
+      "activo": 1,
+      "categoria": "Proteínas"
+    },
+    {
+      "id": 97,
+      "nombre": "Mantequilla sin Sal",
+      "kcal": 717.0,
+      "proteinas": 0.9,
+      "carbos": 0.1,
+      "costo": 8200.0,
+      "imagen_url": "https://colanta.com/sabe-mas/wp-content/uploads/mantequilla-sin-sal-500-g-Vista-actual.jpg",
+      "activo": 1,
+      "categoria": "Grasas"
+    },
+    {
+      "id": 98,
+      "nombre": "Maní con sal",
+      "kcal": 350.0,
+      "proteinas": 13.0,
+      "carbos": 12.0,
+      "costo": 4500.0,
+      "imagen_url": "https://www.google.com/url?sa=i&url=https%3A%2F%2Fwww.exito.com%2Fmani-con-sal-la-especial-180-gr-3075891%2Fp&psig=AOvVaw0QTv5Q-N5gwGm0SZbeFWLp&ust=1764038116860000&source=images&cd=vfe&opi=89978449&ved=0CBUQjRxqFwoTCNjVlJ7giZEDFQAAAAAdAAAAABAy",
+      "activo": 1,
+      "categoria": "Grasas"
+    },
+    {
+      "id": 99,
+      "nombre": "Semillas de Chía",
+      "kcal": 486.0,
+      "proteinas": 17.0,
+      "carbos": 42.0,
+      "costo": 4000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvlY2E77GJzxC7mZfPeAGIOXz7kZ_s_pvGOIoxgHdMd3u_2EqhWBVO6qulxLNIXf98spg&usqp=CAU",
+      "activo": 1,
+      "categoria": "Grasas"
+    },
+    {
+      "id": 100,
+      "nombre": "Marañón",
+      "kcal": 553.0,
+      "proteinas": 18.0,
+      "carbos": 30.0,
+      "costo": 11200.0,
+      "imagen_url": "https://delalba.com.co/cdn/shop/products/1_700x.png?v=1608729892",
+      "activo": 1,
+      "categoria": "Grasas"
+    },
+    {
+      "id": 101,
+      "nombre": "Maní Tostado ",
+      "kcal": 567.0,
+      "proteinas": 26.0,
+      "carbos": 16.0,
+      "costo": 6800.0,
+      "imagen_url": "https://acdn-us.mitiendanube.com/stores/001/367/092/products/mani-con-sal-011-2b1df81a572d9f673716866775730283-1024-1024.webp",
+      "activo": 1,
+      "categoria": "Grasas"
+    },
+    {
+      "id": 102,
+      "nombre": "Nueces",
+      "kcal": 654.0,
+      "proteinas": 15.0,
+      "carbos": 14.0,
+      "costo": 6500.0,
+      "imagen_url": "https://exitocol.vtexassets.com/arquivos/ids/27520523/Mani-Con-Nueces-Almendras-Y-Maranones-X-200-gr-312766_b.jpg?v=638829150943170000",
+      "activo": 1,
+      "categoria": "Grasas"
+    },
+    {
+      "id": 103,
+      "nombre": "Almendras",
+      "kcal": 579.0,
+      "proteinas": 21.0,
+      "carbos": 22.0,
+      "costo": 10000.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSXPF4ObzseJAAc_9-ZbCkiu_SFTb7JKTWHNQ&s",
+      "activo": 1,
+      "categoria": "Grasas"
+    },
+    {
+      "id": 104,
+      "nombre": "Coca Cola Zero",
+      "kcal": 0.0,
+      "proteinas": 0.0,
+      "carbos": 0.0,
+      "costo": 3500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRW7mpz7RGkyekw7zQu9e5kSRr7FP462cphLw&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 105,
+      "nombre": "Jugo de Manzana",
+      "kcal": 46.0,
+      "proteinas": 0.1,
+      "carbos": 11.0,
+      "costo": 4200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQco6ThZmox2-MjnyzuY2eWId_J3eHBP8lCtQ&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 106,
+      "nombre": "Jugo de Naranja Natural ",
+      "kcal": 45.0,
+      "proteinas": 0.7,
+      "carbos": 10.0,
+      "costo": 3800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ4o9iKMW9yRMF_VYPVDKrZpznTYVkTr1lZGw&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 107,
+      "nombre": "Agua",
+      "kcal": 0.0,
+      "proteinas": 0.0,
+      "carbos": 0.0,
+      "costo": 1500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT5wbNJSYHq-VeiVxGmf2ssotLy3Sm6ryZvUw&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 108,
+      "nombre": "Salsa de Tomate",
+      "kcal": 35.0,
+      "proteinas": 1.3,
+      "carbos": 8.0,
+      "costo": 3500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSx-P0jxAgbzJIBnzLbd9StNOvUs_fdA--DTQ&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 109,
+      "nombre": "Mermelada de Fresa ",
+      "kcal": 250.0,
+      "proteinas": 0.4,
+      "carbos": 62.0,
+      "costo": 5800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQjX78O65P35uUtjECfNioxI9T8Fd8xCfc8Mw&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 110,
+      "nombre": "Helado de Vainilla",
+      "kcal": 207.0,
+      "proteinas": 3.5,
+      "carbos": 24.0,
+      "costo": 5500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRE2x8G0rAuN0zZbr4eZ4wmW90s3JEgKfT9xA&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 111,
+      "nombre": "Gelatina ",
+      "kcal": 62.0,
+      "proteinas": 1.2,
+      "carbos": 14.0,
+      "costo": 1800.0,
+      "imagen_url": "https://cdn.colombia.com/gastronomia/2013/01/25/gelatina-de-fresas-y-cerezas-3075.jpg",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 112,
+      "nombre": "Palomitas de Maíz",
+      "kcal": 387.0,
+      "proteinas": 13.0,
+      "carbos": 78.0,
+      "costo": 2500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRWp_sSNsNLEdSE7ylCFEZaQL6bW_vjGzxNfg&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 113,
+      "nombre": "Barra de Granola",
+      "kcal": 420.0,
+      "proteinas": 10.0,
+      "carbos": 65.0,
+      "costo": 3800.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbyKXYNegdizi4yEJpogek78K0Zqgx9PO0lg&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 114,
+      "nombre": "Galletas Integrales ",
+      "kcal": 460.0,
+      "proteinas": 7.0,
+      "carbos": 68.0,
+      "costo": 5200.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSTlzkX6v1yN5Tu9zQTYqHQduWHMeaYy9hWVg&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 115,
+      "nombre": "Chocolate Amargo 70%",
+      "kcal": 598.0,
+      "proteinas": 8.0,
+      "carbos": 46.0,
+      "costo": 8000.0,
+      "imagen_url": "https://exitocol.vtexassets.com/arquivos/ids/31298614/CHOCOLATE-EXCELLENCE-192024_a.jpg?v=638961632019570000",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 116,
+      "nombre": "Palitos de Queso",
+      "kcal": 80.0,
+      "proteinas": 6.0,
+      "carbos": 1.0,
+      "costo": 2500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR1f45V9u0DHhMHVznwOZRmwHyCRd3T1N0wqw&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 117,
+      "nombre": "Compota de Manzana",
+      "kcal": 50.0,
+      "proteinas": 0.3,
+      "carbos": 13.0,
+      "costo": 2200.0,
+      "imagen_url": "data:image/jpeg;base64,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",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 118,
+      "nombre": "Galletas de Avena",
+      "kcal": 140.0,
+      "proteinas": 3.0,
+      "carbos": 22.0,
+      "costo": 3200.0,
+      "imagen_url": "https://cdn0.recetasgratis.net/es/posts/3/0/3/galletas_de_avena_faciles_y_rapidas_67303_orig.jpg",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 119,
+      "nombre": "Yogurt con Cereal",
+      "kcal": 130.0,
+      "proteinas": 5.0,
+      "carbos": 20.0,
+      "costo": 3500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSwaEFIeAIRfi3QkhrNuCD3FkO5N-IlmnpsQ&s",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 120,
+      "nombre": "Batido de Fresa",
+      "kcal": 120.0,
+      "proteinas": 6.0,
+      "carbos": 8.0,
+      "costo": 3800.0,
+      "imagen_url": "data:image/jpeg;base64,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",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 121,
+      "nombre": "Fresas con Crema",
+      "kcal": 90.0,
+      "proteinas": 2.0,
+      "carbos": 12.0,
+      "costo": 3500.0,
+      "imagen_url": "https://www.recetasnestle.com.co/sites/default/files/srh_recipes/943583959a40d11f0bd6f100597deb51.jpg",
+      "activo": 1,
+      "categoria": "Otros"
+    },
+    {
+      "id": 122,
+      "nombre": "Leche con Chocolate",
+      "kcal": 150.0,
+      "proteinas": 8.0,
+      "carbos": 20.0,
+      "costo": 3500.0,
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ2JEh-G2yrIuocwDbWNXYKEoQ2gsUpX3VVdA&s",
+      "activo": 1,
+      "categoria": "Otros"
+    }
+  ],
+  "menus_predeterminados": [
+    {
+      "id": 1,
+      "nombre": "Lonchera Poderosa",
+      "descripcion": "Ideal para empezar la semana con energía",
+      "imagen_url": "",
+      "seccion": "Loncheras",
+      "etiqueta": "Energía ⚡"
+    },
+    {
+      "id": 2,
+      "nombre": "Almuerzo Balanceado",
+      "descripcion": "Combinación perfecta de proteínas y verduras",
+      "imagen_url": "",
+      "seccion": "Almuerzos",
+      "etiqueta": "Balanceado 🥗"
+    },
+    {
+      "id": 3,
+      "nombre": "Merienda Frutal",
+      "descripcion": "Refrescante y natural para la tarde",
+      "imagen_url": "",
+      "seccion": " Snacks",
+      "etiqueta": "Fresco 🍎"
+    },
+    {
+      "id": 4,
+      "nombre": "Almuerzo Deportivo",
+      "descripcion": "Ideal para niños activos y deportistas",
+      "imagen_url": "",
+      "seccion": "Almuerzos",
+      "etiqueta": "Proteico 💪"
+    }
+  ],
+  "usuarios": [
+    {
+      "id": 1,
+      "nombre": "jesus  manuel vilardi gonzalez ",
+      "email": "kewinizpro@gmail.com",
+      "hash_password": "$2b$12$xrP.dK73qrCj6fm7oU3GSeFwFMTND6s6HanXycU0vHRjpmCqxcp.S",
+      "activo": 1,
+      "rol_id": 1,
+      "membresia_id": 1
+    },
+    {
+      "id": 2,
+      "nombre": "jechu",
+      "email": "jechu@nutribox.com",
+      "hash_password": "$2b$12$8VxRc//4OJyR7vrPy6AzL.RczecKi6B7bw4KaCTDo39IQbLPWHcIS",
+      "activo": 1,
+      "rol_id": 2,
+      "membresia_id": 1
+    },
+    {
+      "id": 3,
+      "nombre": "Administrador",
+      "email": "admin@nutribox.com",
+      "hash_password": "$2b$12$BZMSufbMSikl2xDgX73KY.8dAn/ECJQA8I8FC0fNfUmEAciM2rzn2",
+      "activo": 1,
+      "rol_id": 2,
+      "membresia_id": 1
+    }
+  ],
+  "menu_predeterminado_items": [
+    {
+      "id": 1,
+      "menu_id": 1,
+      "alimento_id": 106,
+      "cantidad": 1.0
+    },
+    {
+      "id": 2,
+      "menu_id": 1,
+      "alimento_id": 113,
+      "cantidad": 1.0
+    },
+    {
+      "id": 3,
+      "menu_id": 1,
+      "alimento_id": 76,
+      "cantidad": 1.0
+    },
+    {
+      "id": 4,
+      "menu_id": 1,
+      "alimento_id": 39,
+      "cantidad": 1.0
+    },
+    {
+      "id": 5,
+      "menu_id": 2,
+      "alimento_id": 2,
+      "cantidad": 1.0
+    },
+    {
+      "id": 6,
+      "menu_id": 2,
+      "alimento_id": 40,
+      "cantidad": 1.0
+    },
+    {
+      "id": 7,
+      "menu_id": 2,
+      "alimento_id": 107,
+      "cantidad": 1.0
+    },
+    {
+      "id": 8,
+      "menu_id": 2,
+      "alimento_id": 81,
+      "cantidad": 1.0
+    },
+    {
+      "id": 9,
+      "menu_id": 3,
+      "alimento_id": 60,
+      "cantidad": 1.0
+    },
+    {
+      "id": 10,
+      "menu_id": 3,
+      "alimento_id": 75,
+      "cantidad": 1.0
+    },
+    {
+      "id": 11,
+      "menu_id": 3,
+      "alimento_id": 114,
+      "cantidad": 1.0
+    },
+    {
+      "id": 12,
+      "menu_id": 4,
+      "alimento_id": 23,
+      "cantidad": 2.0
+    },
+    {
+      "id": 13,
+      "menu_id": 4,
+      "alimento_id": 107,
+      "cantidad": 1.0
+    },
+    {
+      "id": 14,
+      "menu_id": 4,
+      "alimento_id": 52,
+      "cantidad": 1.0
+    },
+    {
+      "id": 15,
+      "menu_id": 4,
+      "alimento_id": 89,
+      "cantidad": 1.0
+    }
+  ],
+  "hijos": [
+    {
+      "id": 1,
+      "nombre": "jechu",
+      "usuario_id": 1,
+      "fecha_nacimiento": "2006-04-25",
+      "imagen_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzIjYdde838MKIOUDpEsHj0AmqcEcNk17TqA&s"
+    }
+  ],
+  "direcciones": [
+    {
+      "id": 1,
+      "usuario_id": 1,
+      "etiqueta": "casa 71",
+      "direccion": "Cra. 6A Este #38-56, Soacha, Cundinamarca",
+      "barrio": "soacha",
+      "ciudad": "Bogotá"
+    }
+  ],
+  "loncheras": [],
+  "restricciones": [
+    {
+      "id": 1,
+      "hijo_id": 1,
+      "tipo": "prohibido",
+      "alimento_id": null,
+      "texto": "mani"
+    }
+  ],
+  "lonchera_alimento": []
+}
